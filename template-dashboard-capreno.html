@@ -802,6 +802,15 @@ body.map-modal-open #hdr{z-index:1050}
 .dt.compact td{height:auto;min-height:30px;padding:7px 8px}
 .dt tr.fgdrow{cursor:pointer}
 .dt tr.fgdrow:hover td,.dt tr.fgdrow:focus-visible td{background:#EEF3FB}
+.dt-scroll{position:absolute;inset:0 0 28px 0;overflow-y:auto}
+.dt td.fgd-hasil{white-space:pre-wrap;word-break:break-word;line-height:1.4}
+.dt td.fgd-tone{white-space:normal}
+.dt td.fgd-icon{text-align:center;font-size:18px}
+.tone-badge{display:inline-block;padding:2px 7px;border-radius:9px;font-size:9.5px;font-weight:700;white-space:nowrap}
+.tone-badge.positif{background:#E5F6EA;color:#1D6B36}
+.tone-badge.negatif{background:#FDEAE5;color:#9A3412}
+.tone-badge.netral{background:#EEF2F8;color:var(--mut)}
+.fgd-kw{display:inline-block;background:#EEF2F8;color:var(--navy);font-size:9px;padding:1px 6px;border-radius:7px;margin:3px 3px 0 0}
 .mut{color:var(--mut);font-size:9.5px;margin-top:3px}
 .pr{display:flex;align-items:center;gap:6px;height:72px;margin-bottom:4px}
 .pr:last-child{margin-bottom:0}
@@ -1949,6 +1958,53 @@ function fgdSnippet(txt, n) {
   const t = String(txt).trim();
   return t.length > n ? t.slice(0, n - 1) + '…' : t;
 }
+function kecOf(lokasi) {
+  if (!lokasi) return null;
+  const m = String(lokasi).match(/kec(?:amatan)?\.?\s*([^,]+?)(?=\s*,|\s+kab(?:upaten)?\.?\s|$)/i);
+  return m ? m[1].trim() : null;
+}
+function kecKabLabel(r) {
+  const kec = kecOf(r.lokasi);
+  const kabTxt = r.kab && r.kab !== NA ? r.kab : null;
+  const parts = [];
+  if (kec) parts.push('Kec. ' + kec);
+  if (kabTxt) parts.push('Kab. ' + kabTxt);
+  if (parts.length) return parts.join(', ');
+  return r.lokasi ? fgdSnippet(r.lokasi, 40) : null;
+}
+// Heuristik ringan (bukan NLP/AI) buat nandain kata kunci & tone dari teks hasil FGD --
+// cocok-cocokan frasa dari daftar tetap, tanpa panggilan server/AI (dashboard ini murni
+// client-side, live-fetch dari sheet saja). Perkiraan kasar, bukan analisis akurat.
+const FGD_NEG_PHRASES = ['tidak puas', 'kurang puas', 'tidak efektif', 'kurang efektif', 'belum efektif', 'tidak lebih baik', 'tidak cocok', 'tidak suka', 'tidak berhasil', 'tidak terkendali', 'gagal', 'kecewa', 'mahal', 'sulit', 'susah', 'menurun', 'keluhan', 'komplain', 'masalah', 'kendala', 'tumbuh kembali', 're-growth', 'regrowth', 'belum maksimal', 'kurang bersih', 'kurang terkendali'];
+const FGD_POS_PHRASES = ['lebih baik', 'lebih efektif', 'lebih bersih', 'lebih terkendali', 'lebih praktis', 'terjangkau', 'puas', 'berhasil', 'meningkat', 'menerima', 'suka', 'senang', 'optimal', 'efektif', 'unggul', 'direkomendasikan', 'cocok', 'sesuai harapan', 'bersih', 'terkendali', 'bagus'];
+function analyzeFgdTone(text) {
+  if (!text) return { tone: 'netral', keywords: [] };
+  const low = String(text).toLowerCase();
+  const taken = [];
+  const overlaps = (s, e) => taken.some(([a, b]) => s < b && e > a);
+  const hits = [];
+  const scan = (phrases, tone) => phrases.forEach(p => {
+    let idx = low.indexOf(p);
+    while (idx !== -1) {
+      if (!overlaps(idx, idx + p.length)) { hits.push({ p, tone }); taken.push([idx, idx + p.length]); }
+      idx = low.indexOf(p, idx + p.length);
+    }
+  });
+  scan(FGD_NEG_PHRASES, 'negatif');
+  scan(FGD_POS_PHRASES, 'positif');
+  const pos = hits.filter(h => h.tone === 'positif').length, neg = hits.filter(h => h.tone === 'negatif').length;
+  const tone = neg > pos ? 'negatif' : pos > neg ? 'positif' : 'netral';
+  const seen = new Set();
+  const keywords = hits.map(h => h.p).filter(p => seen.has(p) ? false : (seen.add(p), true)).slice(0, 6);
+  return { tone, keywords };
+}
+const TONE_ICON = { positif: '👍', negatif: '👎', netral: '✋' };
+function fgdPhotoCell(r) {
+  // Foto FGD cuma tersimpan sebagai path teks relatif di sheet (mis. "Demo_Images/xxx.jpg"),
+  // bukan link Drive utuh seperti foto HSA -- tidak bisa dijadikan <img src> langsung tanpa
+  // indeks tambahan (nama file -> link Drive), jadi sementara tampilkan jumlahnya saja.
+  return `${r.fgd.fotoCount} foto`;
+}
 function p4List(recs) {
   const list = recs.filter(r => r.fgd && (r.fgd.tanggal || r.fgd.hasil || r.fgd.fotoCount));
   return list.map((r, i) => ({ r, i })).sort((a, b) => {
@@ -1956,26 +2012,33 @@ function p4List(recs) {
     return tb - ta || a.i - b.i;
   }).map(x => x.r);
 }
-const PER_PAGE4 = 6;
+const PER_PAGE4 = 3;
 function p4HTML(recs) {
   const list = p4List(recs), pages = Math.max(1, Math.ceil(list.length / PER_PAGE4));
   if (S.p4 >= pages) S.p4 = pages - 1;
   const rows = list.slice(S.p4 * PER_PAGE4, S.p4 * PER_PAGE4 + PER_PAGE4);
-  let h = `<table class="dt compact"><colgroup><col style="width:110px"><col style="width:190px"><col style="width:150px"><col style="width:110px"><col style="width:70px"><col style="width:*"></colgroup><thead><tr><th>Demo</th><th>Lokasi demo</th><th>Nama petugas</th><th>Tanggal FGD</th><th>Foto</th><th>Cuplikan hasil</th></tr></thead><tbody>`;
-  if (!rows.length) h += `<tr class="emp"><td colspan="6">${recs.length ? 'Belum ada data FGD pada demo dengan filter ini.' : 'Tidak ada demo pada filter ini.'}</td></tr>`;
+  let h = `<div class="dt-scroll"><table class="dt compact"><colgroup><col style="width:85px"><col style="width:150px"><col style="width:95px"><col style="width:85px"><col style="width:120px"><col style="width:*"><col style="width:170px"><col style="width:48px"></colgroup><thead><tr><th>Demo</th><th>Lokasi demo</th><th>Nama petugas</th><th>Tanggal FGD</th><th>Foto</th><th>Cuplikan hasil</th><th>Kata kunci &amp; tone</th><th>Indikasi</th></tr></thead><tbody>`;
+  if (!rows.length) h += `<tr class="emp"><td colspan="8">${recs.length ? 'Belum ada data FGD pada demo dengan filter ini.' : 'Tidak ada demo pada filter ini.'}</td></tr>`;
   rows.forEach(r => {
-    const g = r.fgd;
-    h += `<tr class="fgdrow" data-rid="${esc(r.id)}"><td><b>${esc(r.id)}</b></td><td>${esc(r.lokasi)}<div class="mut">${esc(r.kab)}</div></td><td>${esc(r.petugas || '')}</td><td>${g.tanggal ? esc(g.tanggal) : '<span class="mut">Belum FGD</span>'}${g.estimasi ? `<div class="mut">Estimasi: ${esc(g.estimasi)}</div>` : ''}</td><td>${g.fotoCount ? `${g.fotoCount} foto` : '<span class="mut">–</span>'}</td><td>${g.hasil ? esc(fgdSnippet(g.hasil, 90)) : '<span class="mut">Belum ada hasil tertulis</span>'}</td></tr>`;
+    const g = r.fgd, loc = kecKabLabel(r);
+    const { tone, keywords } = analyzeFgdTone(g.hasil);
+    const fotoCell = g.fotoCount ? fgdPhotoCell(r) : '<span class="mut">–</span>';
+    const toneCell = g.hasil
+      ? `<span class="tone-badge ${tone}">${tone[0].toUpperCase()}${tone.slice(1)}</span>${keywords.length ? '<br>' + keywords.map(k => `<span class="fgd-kw">${esc(k)}</span>`).join('') : ''}`
+      : '<span class="mut">–</span>';
+    h += `<tr class="fgdrow" data-rid="${esc(r.id)}"><td><b>${esc(r.id)}</b></td><td>${loc ? esc(loc) : '<span class="mut">–</span>'}</td><td>${esc(r.petugas || '')}</td><td>${g.tanggal ? esc(g.tanggal) : '<span class="mut">Belum FGD</span>'}${g.estimasi ? `<div class="mut">Estimasi: ${esc(g.estimasi)}</div>` : ''}</td><td class="pc">${fotoCell}</td><td class="fgd-hasil">${g.hasil ? esc(g.hasil) : '<span class="mut">Belum ada hasil tertulis</span>'}</td><td class="fgd-tone">${toneCell}</td><td class="fgd-icon">${g.hasil ? TONE_ICON[tone] : ''}</td></tr>`;
   });
-  h += `</tbody></table><div class="pager"><span class="mut">Klik baris untuk detail lengkap</span><span class="pg"><button data-pg4="-1" ${S.p4 <= 0 ? 'disabled' : ''}>‹ Sebelumnya</button> Halaman ${S.p4 + 1} dari ${pages} <button data-pg4="1" ${S.p4 >= pages - 1 ? 'disabled' : ''}>Berikutnya ›</button></span><span class="mut">${list.length} demo FGD ditampilkan</span></div>`;
+  h += `</tbody></table></div><div class="pager"><span class="mut">Klik baris untuk detail lengkap</span><span class="pg"><button data-pg4="-1" ${S.p4 <= 0 ? 'disabled' : ''}>‹ Sebelumnya</button> Halaman ${S.p4 + 1} dari ${pages} <button data-pg4="1" ${S.p4 >= pages - 1 ? 'disabled' : ''}>Berikutnya ›</button></span><span class="mut">${list.length} demo FGD ditampilkan</span></div>`;
   return { html: h, visible: rows, list };
 }
 function fgdDetailHTML(r) {
   const g = r.fgd || {};
+  const { tone, keywords } = analyzeFgdTone(g.hasil);
   const row = (label, val) => val ? `<div class="pm-col"><span class="tag n">${esc(label)}</span><div class="fgd-detail-txt">${esc(val)}</div></div>` : '';
   const hasilRow = row('Hasil FGD', g.hasil) || '<div class="pm-col"><span class="tag n">Hasil FGD</span><div class="fgd-detail-txt mut">Belum ada hasil tertulis.</div></div>';
-  const fotoNote = g.fotoCount ? `<div class="fgd-detail-txt">${g.fotoCount} foto tersimpan di sheet (path relatif, tidak bisa ditampilkan langsung di dashboard ini).</div>` : '<div class="fgd-detail-txt mut">Tidak ada foto.</div>';
-  return `<div class="pm-box"><div class="pm-h"><b>${esc(r.id)}</b><span class="mut">${esc(r.lokasi)} · ${esc(r.petugas || '')} · Diskusi Kelompok (FGD)</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-imgs fgd-detail">${row('Estimasi tanggal FGD (40 HST)', g.estimasi)}${row('Tanggal FGD', g.tanggal)}${row('Contoh pertanyaan FGD', g.contoh)}${hasilRow}<div class="pm-col"><span class="tag n">Foto FGD</span>${fotoNote}</div></div></div>`;
+  const toneRow = g.hasil ? `<div class="pm-col"><span class="tag n">Kata kunci &amp; tone</span><div class="fgd-detail-txt">${TONE_ICON[tone]} <span class="tone-badge ${tone}">${tone[0].toUpperCase()}${tone.slice(1)}</span>${keywords.length ? ' ' + keywords.map(k => `<span class="fgd-kw">${esc(k)}</span>`).join('') : ''}</div></div>` : '';
+  const fotoNote = g.fotoCount ? `<div class="fgd-detail-txt">${fgdPhotoCell(r)}</div>` : '<div class="fgd-detail-txt mut">Tidak ada foto.</div>';
+  return `<div class="pm-box"><div class="pm-h"><b>${esc(r.id)}</b><span class="mut">${esc(r.lokasi)} · ${esc(r.petugas || '')} · Diskusi Kelompok (FGD)</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-imgs fgd-detail">${row('Estimasi tanggal FGD (40 HST)', g.estimasi)}${row('Tanggal FGD', g.tanggal)}${row('Contoh pertanyaan FGD', g.contoh)}${hasilRow}${toneRow}<div class="pm-col"><span class="tag n">Foto FGD</span>${fotoNote}</div></div></div>`;
 }
 function openFGD(rid) {
   const r = DATA.find(x => x.id === rid); if (!r || !r.fgd) return;
@@ -2083,7 +2146,12 @@ function analysis4(recs, list) {
   const done = list.filter(r => r.fgd.tanggal).length, withPhoto = list.filter(r => r.fgd.fotoCount).length, withHasil = list.filter(r => r.fgd.hasil).length;
   o.push(`<b>Diskusi Kelompok (FGD).</b> ${list.length} dari ${recs.length} demo terpilih sudah punya data FGD; ${done} sudah terlaksana (ada tanggal FGD), ${withHasil} sudah ada hasil tertulis, ${withPhoto} ada foto dokumentasi.`);
   if (!list.length) o.push('Belum ada demo pada filter ini dengan data FGD (tanggal, hasil, atau foto).');
-  o.push('<b>Catatan.</b> Foto FGD disimpan sebagai path relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan di sini, bukan gambarnya.');
+  else {
+    const tones = list.filter(r => r.fgd.hasil).map(r => analyzeFgdTone(r.fgd.hasil).tone);
+    const nPos = tones.filter(t => t === 'positif').length, nNeg = tones.filter(t => t === 'negatif').length, nNet = tones.filter(t => t === 'netral').length;
+    if (tones.length) o.push(`<b>Tone hasil FGD (perkiraan kata kunci).</b> ${nPos} positif, ${nNeg} negatif, ${nNet} netral/campuran dari ${tones.length} demo yang sudah ada hasil tertulis.`);
+  }
+  o.push('<b>Catatan.</b> Foto FGD disimpan sebagai path relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan di sini, bukan gambarnya. Tone & kata kunci dihitung dari pencocokan frasa sederhana, bukan analisis AI -- anggap sebagai petunjuk awal, bukan kesimpulan akhir.');
   return o;
 }
 const anaHTML = (title, bullets, n) => `<div class="ah"><span class="pt">${title}</span><span class="chip">${n} demo terpilih</span></div><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
