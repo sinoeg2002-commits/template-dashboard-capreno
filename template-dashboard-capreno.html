@@ -2050,7 +2050,7 @@ function p4HTML(recs) {
   const list = p4List(recs), pages = Math.max(1, Math.ceil(list.length / PER_PAGE4));
   if (S.p4 >= pages) S.p4 = pages - 1;
   const rows = list.slice(S.p4 * PER_PAGE4, S.p4 * PER_PAGE4 + PER_PAGE4);
-  let h = `<div class="dt-scroll"><table class="dt compact"><colgroup><col style="width:85px"><col style="width:150px"><col style="width:95px"><col style="width:85px"><col style="width:120px"><col style="width:*"><col style="width:170px"><col style="width:48px"></colgroup><thead><tr><th>Demo</th><th>Lokasi demo</th><th>Nama petugas</th><th>Tanggal FGD</th><th>Foto</th><th>Cuplikan hasil</th><th>Kata kunci &amp; tone</th><th>Indikasi</th></tr></thead><tbody>`;
+  let h = `<div class="dt-scroll"><table class="dt compact"><colgroup><col style="width:85px"><col style="width:90px"><col style="width:90px"><col style="width:85px"><col style="width:120px"><col style="width:*"><col style="width:150px"><col style="width:48px"></colgroup><thead><tr><th>Demo</th><th>Lokasi demo</th><th>Nama petugas</th><th>Tanggal FGD</th><th>Foto</th><th>Cuplikan hasil</th><th>Kata kunci &amp; tone</th><th>Indikasi</th></tr></thead><tbody>`;
   if (!rows.length) h += `<tr class="emp"><td colspan="8">${recs.length ? 'Belum ada data FGD pada demo dengan filter ini.' : 'Tidak ada demo pada filter ini.'}</td></tr>`;
   rows.forEach(r => {
     const g = r.fgd, loc = kecKabLabel(r);
