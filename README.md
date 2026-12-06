@@ -53,12 +53,13 @@ Untuk dashboard **statis** (data dikunci di dalam file, tidak berubah walau shee
 ## Fitur yang sudah termasuk
 
 - Sidebar filter wilayah (Nasional/SS/EJ EI/Sulawesi, NS/CJ/WJ menyusul) + link langsung per wilayah lewat `?wilayah=...` — lihat bagian di atas.
-- 3 halaman: Skoring Herbi FP vs Capreno, Win-Lose Capreno - Herbi FP, Dokumentasi Demo Komersial.
+- 4 halaman: Skoring Herbi FP vs Capreno, Win-Lose Capreno - Herbi FP, Dokumentasi Demo Komersial, Diskusi Kelompok (FGD).
 - Filter multi-kriteria (herbi pembanding, varietas, petugas, lokasi, kabupaten, timing aplikasi, fase daun gulma, olah tanah, pola tanam, bulan tanam) dengan jumlah demo per opsi.
 - Peta sebaran demo (basemap Esri, 2 gaya: Minimal & Terrain) — butuh koneksi internet saat dibuka; tanpa koneksi otomatis fallback ke grid koordinat.
 - Perbandingan foto 0/7/14/21 HSA (Capreno vs FP) dengan popup pembesaran.
 - Analisis data otomatis (ringkasan teks) di tiap halaman, termasuk analisis faktor penyebab crop performance rendah.
 - Mode tampilan **Landscape** dan **Handphone** (freeze panes: header & filter tetap terlihat saat data di-scroll), bisa dipilih lewat bar di atas.
+- Halaman **Diskusi Kelompok (FGD)**: tabel ringkasan satu baris per demo yang sudah punya data FGD (nomor demo, lokasi, nama petugas, tanggal FGD, jumlah foto, cuplikan hasil), diambil dari kolom FGD yang ada langsung di tab "Demo" (bukan tab "FGD" terpisah). Klik baris untuk detail lengkap (estimasi tanggal, contoh pertanyaan, hasil penuh). Foto FGD disimpan sebagai path teks relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan, bukan gambarnya.
 
 ## Catatan
 

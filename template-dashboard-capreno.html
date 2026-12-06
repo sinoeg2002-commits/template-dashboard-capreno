@@ -799,6 +799,9 @@ body.map-modal-open #hdr{z-index:1050}
 .dt tr:nth-child(even) td{background:#F8FAFD}
 .dt td.pc{padding:6px 8px}
 .dt tr.emp td{height:auto;padding:70px 20px;text-align:center;color:#7A879C;font-size:12px}
+.dt.compact td{height:auto;min-height:30px;padding:7px 8px}
+.dt tr.fgdrow{cursor:pointer}
+.dt tr.fgdrow:hover td,.dt tr.fgdrow:focus-visible td{background:#EEF3FB}
 .mut{color:var(--mut);font-size:9.5px;margin-top:3px}
 .pr{display:flex;align-items:center;gap:6px;height:72px;margin-bottom:4px}
 .pr:last-child{margin-bottom:0}
@@ -844,6 +847,12 @@ a.ph:hover{border-color:var(--or)}
 .pm-img img{width:100%;height:100%;object-fit:cover}
 .pm-img.none{color:#7A879C;font-size:11px}
 .pm-link{font-size:10.5px;color:var(--blue);text-decoration:underline}
+.tag.n{background:var(--navy)}
+.pm-imgs.fgd-detail{flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto}
+.pm-imgs.fgd-detail .pm-col{flex-direction:row;align-items:flex-start;text-align:left;gap:10px}
+.pm-imgs.fgd-detail .pm-col .tag{margin-top:1px}
+.fgd-detail-txt{flex:1;font-size:12px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.fgd-detail-txt.mut{color:var(--mut);font-size:11.5px}
 .pager{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:10.5px;background:#F8FAFD;border-top:1px solid #E1E7F0}
 .pager button{padding:2px 9px;font-size:10.5px;font-weight:600;color:var(--navy);background:#fff;border:1px solid #C3CFE0;border-radius:5px;cursor:pointer}
 .pager button:disabled{opacity:.4;cursor:default}
@@ -887,6 +896,7 @@ a.ph:hover{border-color:var(--or)}
     <button class="tab on" data-p="1">Skoring Herbi FP vs Capreno</button>
     <button class="tab" data-p="2">Win-Lose Capreno - Herbi FP</button>
     <button class="tab" data-p="3">Dokumentasi Demo Komersial Capreno</button>
+    <button class="tab" data-p="4">Diskusi Kelompok (FGD)</button>
   </div>
   <div id="filters"></div>
   <div id="dd" class="dd" hidden></div>
@@ -909,6 +919,10 @@ a.ph:hover{border-color:var(--or)}
   <section class="page" id="p3" style="display:none">
     <div class="panel" id="p3t" style="left:8px;top:0px;width:1248px;height:380px"></div>
     <div class="panel ana" id="p3ana" style="left:8px;top:386px;width:996px;height:110px"></div>
+  </section>
+  <section class="page" id="p4" style="display:none">
+    <div class="panel" id="p4t" style="left:8px;top:0px;width:1248px;height:380px"></div>
+    <div class="panel ana" id="p4ana" style="left:8px;top:386px;width:996px;height:110px"></div>
   </section>
 
   <div id="foot">Sumber: Google Sheets Demo SS/SS1, Demo EJ, Demo SUL/Sul 2 (live, perlu koneksi internet). Skor 1–4 (4 terbaik). WL = skor Capreno − skor herbi FP. Peta pakai basemap Esri (perlu koneksi internet); tanpa koneksi, tampil grid koordinat.</div>
@@ -988,7 +1002,7 @@ function buildFilterOptions() {
 }
 let savedView = 'landscape';
 try { const v = localStorage.getItem('capreno_view'); if (v === 'mobile' || v === 'landscape') savedView = v; } catch (e) { }
-const S = { page: 1, sel: {}, mapT: 'avg', basemap: 'light', p3: 0, p1m: 0, p2wl: 0, onlyFull: true, dd: null, view: savedView, wilayah: 'Nasional' };
+const S = { page: 1, sel: {}, mapT: 'avg', basemap: 'light', p3: 0, p4: 0, p1m: 0, p2wl: 0, onlyFull: true, dd: null, view: savedView, wilayah: 'Nasional' };
 // buka langsung ke satu wilayah lewat parameter URL, mis. ?wilayah=SS -- supaya tiap Squad
 // bisa dikasih link yang begitu dibuka langsung tersaring ke wilayahnya sendiri, tanpa perlu
 // klik sidebar dulu. Wilayah lain & sidebar tetap bisa diklik seperti biasa setelahnya.
@@ -1092,6 +1106,7 @@ function resolveColumns(headers) {
     if (h.startsWith('blind assesment') || h.startsWith('blind assessment')) { section = 'blind'; return; }
     if (h.startsWith('data 60hsa') || h.startsWith('data 60hst')) { section = 'h60'; return; }
     if (h.startsWith('data panen')) { section = 'panen'; return; }
+    if (h.startsWith('tanggal estimasi fgd')) { section = 'fgd'; idx.fgdEstimasi = i; return; }
     if (section === 'bio') {
       if (h.startsWith('nama petugas')) idx.petugas = i;
       else if (h.startsWith('nomor demo')) idx.id = i;
@@ -1131,6 +1146,13 @@ function resolveColumns(headers) {
       else if (h.startsWith('plot yang disukai di 60hst') || h.startsWith('plot yang disukai 60hst')) idx.prefH60 = i;
       else if (h.startsWith('plot tersebut disukai di 60hst karena') || h.startsWith('plot tersebut disukai karena (60hst)')) idx.alasanH60 = i;
       else if (h.startsWith('apakah produk herbi bayer')) idx.betterH60 = i;
+    } else if (section === 'fgd') {
+      if (h === 'data fgd') idx.fgdStatus = i;
+      else if (h.startsWith('contoh pertanyaan fgd')) idx.fgdContoh = i;
+      else if (h === 'tanggal fgd') idx.fgdTanggal = i;
+      else if (h.startsWith('hasil fgd')) idx.fgdHasil = i;
+      else if (h.startsWith('foto 1 fgd')) idx.fgdFoto1 = i;
+      else if (h.startsWith('foto 2 fgd')) idx.fgdFoto2 = i;
     }
   });
   return idx;
@@ -1185,6 +1207,22 @@ function rowToRecord(row, srcTag, wilayah, col) {
       h14: { fp: gdId(g(col.foto.fp[14])), cap: gdId(g(col.foto.cap[14])) },
       h21: { fp: gdId(g(col.foto.fp[21])), cap: gdId(g(col.foto.cap[21])) },
     },
+    fgd: (() => {
+      const tanggalDt = parseGvizDate(g(col.fgdTanggal));
+      // foto_fgd_1/2 di sheet cuma path teks relatif (mis. "Demo_Images/<id>.Foto 1 FGD....jpg"),
+      // bukan link Drive utuh seperti foto HSA -- jadi tidak bisa dijadikan <img src> langsung di
+      // sini (perlu akses Drive API untuk cari file-nya, tidak tersedia dari browser pengguna).
+      // Cukup dihitung jumlahnya saja sebagai info "ada N foto", lihat fgdDetailHTML().
+      const fotoCount = [g(col.fgdFoto1), g(col.fgdFoto2)].filter(Boolean).length;
+      return {
+        estimasi: fmtUS(parseGvizDate(g(col.fgdEstimasi))),
+        status: g(col.fgdStatus),
+        tanggal: fmtUS(tanggalDt), tanggalDt,
+        contoh: g(col.fgdContoh),
+        hasil: g(col.fgdHasil),
+        fotoCount,
+      };
+    })(),
   };
 }
 async function fetchSheetRows(sheetId) {
@@ -1906,6 +1944,43 @@ function p3HTML(recs) {
   h += `</tbody></table><div class="pager"><label><input type="checkbox" id="onlyFull" ${S.onlyFull ? 'checked' : ''}> Hanya demo dengan foto lengkap (${full} demo)</label><span class="pg"><button data-pg="-1" ${S.p3 <= 0 ? 'disabled' : ''}>\u2039 Sebelumnya</button> Halaman ${S.p3 + 1} dari ${pages} <button data-pg="1" ${S.p3 >= pages - 1 ? 'disabled' : ''}>Berikutnya \u203A</button></span><span class="mut">${list.length} demo ditampilkan</span></div>`;
   return { html: h, visible: rows, list };
 }
+function fgdSnippet(txt, n) {
+  if (!txt) return '';
+  const t = String(txt).trim();
+  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+}
+function p4List(recs) {
+  const list = recs.filter(r => r.fgd && (r.fgd.tanggal || r.fgd.hasil || r.fgd.fotoCount));
+  return list.map((r, i) => ({ r, i })).sort((a, b) => {
+    const ta = a.r.fgd.tanggalDt ? +a.r.fgd.tanggalDt : -Infinity, tb = b.r.fgd.tanggalDt ? +b.r.fgd.tanggalDt : -Infinity;
+    return tb - ta || a.i - b.i;
+  }).map(x => x.r);
+}
+const PER_PAGE4 = 6;
+function p4HTML(recs) {
+  const list = p4List(recs), pages = Math.max(1, Math.ceil(list.length / PER_PAGE4));
+  if (S.p4 >= pages) S.p4 = pages - 1;
+  const rows = list.slice(S.p4 * PER_PAGE4, S.p4 * PER_PAGE4 + PER_PAGE4);
+  let h = `<table class="dt compact"><colgroup><col style="width:110px"><col style="width:190px"><col style="width:150px"><col style="width:110px"><col style="width:70px"><col style="width:*"></colgroup><thead><tr><th>Demo</th><th>Lokasi demo</th><th>Nama petugas</th><th>Tanggal FGD</th><th>Foto</th><th>Cuplikan hasil</th></tr></thead><tbody>`;
+  if (!rows.length) h += `<tr class="emp"><td colspan="6">${recs.length ? 'Belum ada data FGD pada demo dengan filter ini.' : 'Tidak ada demo pada filter ini.'}</td></tr>`;
+  rows.forEach(r => {
+    const g = r.fgd;
+    h += `<tr class="fgdrow" data-rid="${esc(r.id)}"><td><b>${esc(r.id)}</b></td><td>${esc(r.lokasi)}<div class="mut">${esc(r.kab)}</div></td><td>${esc(r.petugas || '')}</td><td>${g.tanggal ? esc(g.tanggal) : '<span class="mut">Belum FGD</span>'}${g.estimasi ? `<div class="mut">Estimasi: ${esc(g.estimasi)}</div>` : ''}</td><td>${g.fotoCount ? `${g.fotoCount} foto` : '<span class="mut">–</span>'}</td><td>${g.hasil ? esc(fgdSnippet(g.hasil, 90)) : '<span class="mut">Belum ada hasil tertulis</span>'}</td></tr>`;
+  });
+  h += `</tbody></table><div class="pager"><span class="mut">Klik baris untuk detail lengkap</span><span class="pg"><button data-pg4="-1" ${S.p4 <= 0 ? 'disabled' : ''}>‹ Sebelumnya</button> Halaman ${S.p4 + 1} dari ${pages} <button data-pg4="1" ${S.p4 >= pages - 1 ? 'disabled' : ''}>Berikutnya ›</button></span><span class="mut">${list.length} demo FGD ditampilkan</span></div>`;
+  return { html: h, visible: rows, list };
+}
+function fgdDetailHTML(r) {
+  const g = r.fgd || {};
+  const row = (label, val) => val ? `<div class="pm-col"><span class="tag n">${esc(label)}</span><div class="fgd-detail-txt">${esc(val)}</div></div>` : '';
+  const hasilRow = row('Hasil FGD', g.hasil) || '<div class="pm-col"><span class="tag n">Hasil FGD</span><div class="fgd-detail-txt mut">Belum ada hasil tertulis.</div></div>';
+  const fotoNote = g.fotoCount ? `<div class="fgd-detail-txt">${g.fotoCount} foto tersimpan di sheet (path relatif, tidak bisa ditampilkan langsung di dashboard ini).</div>` : '<div class="fgd-detail-txt mut">Tidak ada foto.</div>';
+  return `<div class="pm-box"><div class="pm-h"><b>${esc(r.id)}</b><span class="mut">${esc(r.lokasi)} · ${esc(r.petugas || '')} · Diskusi Kelompok (FGD)</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-imgs fgd-detail">${row('Estimasi tanggal FGD (40 HST)', g.estimasi)}${row('Tanggal FGD', g.tanggal)}${row('Contoh pertanyaan FGD', g.contoh)}${hasilRow}<div class="pm-col"><span class="tag n">Foto FGD</span>${fotoNote}</div></div></div>`;
+}
+function openFGD(rid) {
+  const r = DATA.find(x => x.id === rid); if (!r || !r.fgd) return;
+  const pm = $('pm'); pm.innerHTML = fgdDetailHTML(r); pm.hidden = false;
+}
 
 /* ============ analisis data ============ */
 const verdict = (v, up = 'unggul atas FP', eq = 'setara FP', dn = 'di bawah FP') => v == null ? '' : (v >= 0.3 ? up : v <= -0.3 ? dn : eq);
@@ -2002,6 +2077,15 @@ function analysis3(recs, visible, list) {
   o.push('<b>Catatan.</b> Dihitung dari skor dan komentar demo yang tampil; foto belum dianalisis secara visual.');
   return o;
 }
+function analysis4(recs, list) {
+  if (!recs.length) return ['Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.'];
+  const o = [];
+  const done = list.filter(r => r.fgd.tanggal).length, withPhoto = list.filter(r => r.fgd.fotoCount).length, withHasil = list.filter(r => r.fgd.hasil).length;
+  o.push(`<b>Diskusi Kelompok (FGD).</b> ${list.length} dari ${recs.length} demo terpilih sudah punya data FGD; ${done} sudah terlaksana (ada tanggal FGD), ${withHasil} sudah ada hasil tertulis, ${withPhoto} ada foto dokumentasi.`);
+  if (!list.length) o.push('Belum ada demo pada filter ini dengan data FGD (tanggal, hasil, atau foto).');
+  o.push('<b>Catatan.</b> Foto FGD disimpan sebagai path relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan di sini, bukan gambarnya.');
+  return o;
+}
 const anaHTML = (title, bullets, n) => `<div class="ah"><span class="pt">${title}</span><span class="chip">${n} demo terpilih</span></div><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
 
 /* ============ filter UI ============ */
@@ -2066,7 +2150,7 @@ function render() {
   $('scoreLbl').textContent = `Total demo komersial (${S.wilayah})`;
   $('scoreSub').textContent = recs.length === wd.length ? 'Semua demo tampil' : `Terpilih filter: ${recs.length} demo`;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', +t.dataset.p === S.page));
-  ['p1', 'p2', 'p3'].forEach(id => { $(id).style.display = id === 'p' + S.page ? 'block' : 'none'; });
+  ['p1', 'p2', 'p3', 'p4'].forEach(id => { $(id).style.display = id === 'p' + S.page ? 'block' : 'none'; });
   updateFilterBtns();
   if (S.page === 1) {
     $('p1m').innerHTML = matrixPanelHTML(recs, 712, 380);
@@ -2077,10 +2161,14 @@ function render() {
     $('p2wl').innerHTML = wlPanelHTML(recs, 552, 380);
     $('p2heat').innerHTML = heatSVG(recs, 362, 380);
     $('p2ana').innerHTML = anaHTML('Analisis data', analysis2(recs), recs.length);
-  } else {
+  } else if (S.page === 3) {
     const r = p3HTML(recs);
     $('p3t').innerHTML = r.html;
     $('p3ana').innerHTML = anaHTML('Analisis data', analysis3(recs, r.visible, r.list), recs.length);
+  } else {
+    const r = p4HTML(recs);
+    $('p4t').innerHTML = r.html;
+    $('p4ana').innerHTML = anaHTML('Analisis data', analysis4(recs, r.list), recs.length);
   }
   try { renderMaps(); } catch (err) { console.error('Gagal render peta:', err); }
 }
@@ -2125,10 +2213,11 @@ function init() {
   st.addEventListener('click', e => {
     const t = e.target;
     const ph = t.closest('.ph[data-rid]'); if (ph) { e.preventDefault(); openPM(ph.dataset.rid, ph.dataset.h); return; }
-    const sb = t.closest('.sb-btn'); if (sb) { S.wilayah = sb.dataset.w; buildFilterOptions(); S.p3 = 0; S.p1m = 0; S.p2wl = 0; closeDD(); Object.values(LMAPS).forEach(m => { if (m) fitMapToWilayah(m); }); render(); return; }
+    const fgdrow = t.closest('.fgdrow[data-rid]'); if (fgdrow) { openFGD(fgdrow.dataset.rid); return; }
+    const sb = t.closest('.sb-btn'); if (sb) { S.wilayah = sb.dataset.w; buildFilterOptions(); S.p3 = 0; S.p4 = 0; S.p1m = 0; S.p2wl = 0; closeDD(); Object.values(LMAPS).forEach(m => { if (m) fitMapToWilayah(m); }); render(); return; }
     const tab = t.closest('.tab'); if (tab) { S.page = +tab.dataset.p; closeDD(); render(); return; }
     const fb = t.closest('.fbtn'); if (fb) { openDD(fb.dataset.k); return; }
-    if (t.closest('#reset')) { FILTERS.forEach(f => { S.sel[f.k] = new Set(f.opts.map(o => o.v)); }); S.p3 = 0; if (S.dd) { const f = FILTERS.find(x => x.k === S.dd); $('dd').innerHTML = ddHTML(f); } render(); return; }
+    if (t.closest('#reset')) { FILTERS.forEach(f => { S.sel[f.k] = new Set(f.opts.map(o => o.v)); }); S.p3 = 0; S.p4 = 0; if (S.dd) { const f = FILTERS.find(x => x.k === S.dd); $('dd').innerHTML = ddHTML(f); } render(); return; }
     const bm = t.closest('[data-bm]'); if (bm) { S.basemap = bm.dataset.bm; Object.keys(LMAPS).forEach(k => setBasemapLayer(LMAPS[k], S.basemap)); renderMaps(); return; }
     const pill = t.closest('.pill'); if (pill) { S.mapT = pill.dataset.map; renderMaps(); return; }
     const mapPanel = t.closest('#p1map, #p2map'); if (mapPanel) { openMapModal(); return; }
@@ -2137,8 +2226,9 @@ function init() {
     const p2wlBtn = t.closest('[data-p2wl]'); if (p2wlBtn) { S.p2wl = (S.p2wl + (+p2wlBtn.dataset.p2wl) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }
     const p2wlDot = t.closest('[data-p2wlgo]'); if (p2wlDot) { S.p2wl = +p2wlDot.dataset.p2wlgo; render(); return; }
     const pg = t.closest('[data-pg]'); if (pg && !pg.disabled) { S.p3 += +pg.dataset.pg; render(); return; }
+    const pg4 = t.closest('[data-pg4]'); if (pg4 && !pg4.disabled) { S.p4 += +pg4.dataset.pg4; render(); return; }
     const a = t.closest('.dd [data-a]');
-    if (a) { const f = FILTERS.find(x => x.k === S.dd); S.sel[f.k] = a.dataset.a === 'all' ? new Set(f.opts.map(o => o.v)) : new Set(); $('dd').querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = a.dataset.a === 'all'; }); S.p3 = 0; render(); return; }
+    if (a) { const f = FILTERS.find(x => x.k === S.dd); S.sel[f.k] = a.dataset.a === 'all' ? new Set(f.opts.map(o => o.v)) : new Set(); $('dd').querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = a.dataset.a === 'all'; }); S.p3 = 0; S.p4 = 0; render(); return; }
     if (!t.closest('#dd')) closeDD();
   });
   st.addEventListener('change', e => {
@@ -2147,7 +2237,7 @@ function init() {
     if (t.closest && t.closest('#dd') && t.dataset.i != null) {
       const f = FILTERS.find(x => x.k === S.dd), v = f.opts[+t.dataset.i].v;
       if (t.checked) S.sel[f.k].add(v); else S.sel[f.k].delete(v);
-      S.p3 = 0; render();
+      S.p3 = 0; S.p4 = 0; render();
     }
   });
   document.addEventListener('click', e => {
