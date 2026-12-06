@@ -857,9 +857,11 @@ a.ph:hover{border-color:var(--or)}
 .pm-img.none{color:#7A879C;font-size:11px}
 .pm-link{font-size:10.5px;color:var(--blue);text-decoration:underline}
 .tag.n{background:var(--navy)}
-.pm-imgs.fgd-detail{flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto}
+.fgd-detail-scroll{max-height:76vh;overflow-y:auto}
+.pm-imgs.fgd-detail{flex-direction:column;gap:10px}
 .pm-imgs.fgd-detail .pm-col{flex-direction:row;align-items:flex-start;text-align:left;gap:10px}
 .pm-imgs.fgd-detail .pm-col .tag{margin-top:1px}
+.pm-imgs.fgd-photos{margin-top:14px}
 .fgd-detail-txt{flex:1;font-size:12px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 .fgd-detail-txt.mut{color:var(--mut);font-size:11.5px}
 .pager{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:10.5px;background:#F8FAFD;border-top:1px solid #E1E7F0}
@@ -1219,17 +1221,19 @@ function rowToRecord(row, srcTag, wilayah, col) {
     fgd: (() => {
       const tanggalDt = parseGvizDate(g(col.fgdTanggal));
       // foto_fgd_1/2 di sheet cuma path teks relatif (mis. "Demo_Images/<id>.Foto 1 FGD....jpg"),
-      // bukan link Drive utuh seperti foto HSA -- jadi tidak bisa dijadikan <img src> langsung di
-      // sini (perlu akses Drive API untuk cari file-nya, tidak tersedia dari browser pengguna).
-      // Cukup dihitung jumlahnya saja sebagai info "ada N foto", lihat fgdDetailHTML().
-      const fotoCount = [g(col.fgdFoto1), g(col.fgdFoto2)].filter(Boolean).length;
+      // bukan link Drive utuh seperti foto HSA -- jadi tidak bisa langsung diresolve jadi id Drive
+      // di browser. foto1/foto2 (path mentah) disimpan di sini supaya bisa dicocokkan ke
+      // FGD_PHOTO_INDEX (lihat fetchFgdPhotoIndex()/fgdPhotoCell()), yang berisi hasil pencarian
+      // nama file di Drive dari pipeline monitoring Python (punya akses Drive API).
+      const foto1 = g(col.fgdFoto1), foto2 = g(col.fgdFoto2);
+      const fotoCount = [foto1, foto2].filter(Boolean).length;
       return {
         estimasi: fmtUS(parseGvizDate(g(col.fgdEstimasi))),
         status: g(col.fgdStatus),
         tanggal: fmtUS(tanggalDt), tanggalDt,
         contoh: g(col.fgdContoh),
         hasil: g(col.fgdHasil),
-        fotoCount,
+        foto1, foto2, fotoCount,
       };
     })(),
   };
@@ -1999,11 +2003,40 @@ function analyzeFgdTone(text) {
   return { tone, keywords };
 }
 const TONE_ICON = { positif: '👍', negatif: '👎', netral: '✋' };
+// Foto FGD cuma tersimpan sebagai path teks relatif di sheet (mis. "Demo_Images/xxx.jpg"),
+// bukan link Drive utuh seperti foto HSA -- tidak bisa dijadikan <img src> langsung tanpa
+// cari dulu file-nya di Drive, yang butuh akses Drive API (tidak tersedia dari browser
+// pengguna). fgd-photo-index.json diisi oleh pipeline monitoring Python (punya akses Drive
+// API) dan di-refresh tiap hari -- lihat monitoring/build_fgd_photo_index.py di repo
+// Dashboard-Capreno-SS1. Kalau path belum ada di indeks (foto baru, belum sempat
+// ter-refresh), tampilkan placeholder "belum terindeks", bukan error.
+let FGD_PHOTO_INDEX = {};
+function fetchFgdPhotoIndex() {
+  fetch('fgd-photo-index.json').then(r => r.ok ? r.json() : {}).then(idx => {
+    FGD_PHOTO_INDEX = (idx && typeof idx === 'object') ? idx : {};
+    render();
+  }).catch(() => {});
+}
 function fgdPhotoCell(r) {
-  // Foto FGD cuma tersimpan sebagai path teks relatif di sheet (mis. "Demo_Images/xxx.jpg"),
-  // bukan link Drive utuh seperti foto HSA -- tidak bisa dijadikan <img src> langsung tanpa
-  // indeks tambahan (nama file -> link Drive), jadi sementara tampilkan jumlahnya saja.
-  return `${r.fgd.fotoCount} foto`;
+  const g = r.fgd;
+  const cell = (path, label) => {
+    const id = FGD_PHOTO_INDEX[path];
+    return `<div class="pr"><span class="tag n">${label}</span>${id
+      ? `<a class="ph" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener"><span class="phi">Buka foto<br>di Drive</span><img alt="" loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&amp;sz=w400"></a>`
+      : `<span class="ph none"><span class="phi">Foto belum<br>terindeks</span></span>`}</div>`;
+  };
+  return (g.foto1 ? cell(g.foto1, 'Foto 1') : '') + (g.foto2 ? cell(g.foto2, 'Foto 2') : '');
+}
+function fgdPhotoModalCols(r) {
+  const g = r.fgd;
+  const col = (path, label) => {
+    if (!path) return '';
+    const id = FGD_PHOTO_INDEX[path];
+    return `<div class="pm-col"><span class="tag n">${label}</span>${id
+      ? `<a class="pm-img" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener"><img alt="" src="https://drive.google.com/thumbnail?id=${id}&amp;sz=w1000"></a><a class="pm-link" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener">Buka foto asli di Drive</a>`
+      : `<div class="pm-img none"><span>Foto belum terindeks di dashboard</span></div>`}</div>`;
+  };
+  return col(g.foto1, 'Foto 1 FGD') + col(g.foto2, 'Foto 2 FGD');
 }
 function p4List(recs) {
   const list = recs.filter(r => r.fgd && (r.fgd.tanggal || r.fgd.hasil || r.fgd.fotoCount));
@@ -2037,8 +2070,10 @@ function fgdDetailHTML(r) {
   const row = (label, val) => val ? `<div class="pm-col"><span class="tag n">${esc(label)}</span><div class="fgd-detail-txt">${esc(val)}</div></div>` : '';
   const hasilRow = row('Hasil FGD', g.hasil) || '<div class="pm-col"><span class="tag n">Hasil FGD</span><div class="fgd-detail-txt mut">Belum ada hasil tertulis.</div></div>';
   const toneRow = g.hasil ? `<div class="pm-col"><span class="tag n">Kata kunci &amp; tone</span><div class="fgd-detail-txt">${TONE_ICON[tone]} <span class="tone-badge ${tone}">${tone[0].toUpperCase()}${tone.slice(1)}</span>${keywords.length ? ' ' + keywords.map(k => `<span class="fgd-kw">${esc(k)}</span>`).join('') : ''}</div></div>` : '';
-  const fotoNote = g.fotoCount ? `<div class="fgd-detail-txt">${fgdPhotoCell(r)}</div>` : '<div class="fgd-detail-txt mut">Tidak ada foto.</div>';
-  return `<div class="pm-box"><div class="pm-h"><b>${esc(r.id)}</b><span class="mut">${esc(r.lokasi)} · ${esc(r.petugas || '')} · Diskusi Kelompok (FGD)</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-imgs fgd-detail">${row('Estimasi tanggal FGD (40 HST)', g.estimasi)}${row('Tanggal FGD', g.tanggal)}${row('Contoh pertanyaan FGD', g.contoh)}${hasilRow}${toneRow}<div class="pm-col"><span class="tag n">Foto FGD</span>${fotoNote}</div></div></div>`;
+  const fotoSection = g.fotoCount
+    ? `<div class="pm-imgs fgd-photos">${fgdPhotoModalCols(r)}</div>`
+    : '<div class="pm-col"><span class="tag n">Foto FGD</span><div class="fgd-detail-txt mut">Tidak ada foto.</div></div>';
+  return `<div class="pm-box"><div class="pm-h"><b>${esc(r.id)}</b><span class="mut">${esc(r.lokasi)} · ${esc(r.petugas || '')} · Diskusi Kelompok (FGD)</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="fgd-detail-scroll"><div class="pm-imgs fgd-detail">${row('Estimasi tanggal FGD (40 HST)', g.estimasi)}${row('Tanggal FGD', g.tanggal)}${row('Contoh pertanyaan FGD', g.contoh)}${hasilRow}${toneRow}</div>${fotoSection}</div></div>`;
 }
 function openFGD(rid) {
   const r = DATA.find(x => x.id === rid); if (!r || !r.fgd) return;
@@ -2335,6 +2370,7 @@ function init() {
   try { buildFilters(); applyView(); render(); }
   catch (err) { console.error('Gagal render awal:', err); try { buildFilters(); applyView(); } catch (e2) { console.error(e2); } }
   loadAllData().catch(err => console.error('Gagal memuat data live:', err));
+  try { fetchFgdPhotoIndex(); } catch (err) { console.error('Gagal memuat indeks foto FGD:', err); }
 }
 if (typeof document !== 'undefined' && document.getElementById('stage')) init();
 
