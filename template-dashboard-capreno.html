@@ -842,6 +842,9 @@ a.ph:hover{border-color:var(--or)}
 .mpm-body{position:relative;width:100%;height:min(70vh,640px);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 #mapModal{position:absolute;inset:0}
 #p1map .mapov{cursor:zoom-in}
+#p2kab{cursor:zoom-in}
+.pm-kabwrap{width:100%}
+.pm-kabwrap svg{width:100%;height:auto;display:block}
 /* peta di dalam popup interaktif (geser/zoom) -- biarkan klik di area kosong .mapov tembus
    ke peta Leaflet (.mapbase) di bawahnya, kecuali pada pill/legend/marker yang memang perlu
    diklik/di-hover sendiri. Hanya berlaku di dalam popup, peta kecil (p1map/p2map) tak disentuh. */
@@ -2097,6 +2100,12 @@ function openPM(rid, h) {
   const pm = $('pm'); pm.innerHTML = photoModalHTML(r, h); pm.hidden = false;
 }
 function closePM() { const pm = $('pm'); if (pm.hidden) return; pm.hidden = true; pm.innerHTML = ''; }
+function kabModalHTML() {
+  return `<div class="pm-box"><div class="pm-h"><b>Efikasi gulma khusus × performa tanaman</b><span class="mut">per kabupaten · wilayah ${esc(S.wilayah)}</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-kabwrap">${kabScatterHTML(filtered(), 760, 560)}</div></div>`;
+}
+function openKabModal() {
+  const pm = $('pm'); pm.innerHTML = kabModalHTML(); pm.hidden = false;
+}
 let mapModalDims = null;
 function mapModalHTML() {
   return `<div class="mpm-box"><div class="mpm-h"><b>Sebaran demo dan win-lose</b><span class="mut">Wilayah: ${esc(S.wilayah)}</span><button class="mpm-x" type="button" aria-label="Tutup">✕</button></div><div class="mpm-body"><div class="panel" id="mapModal"></div></div></div>`;
@@ -2526,6 +2535,7 @@ function init() {
     const heatBtn = t.closest('[data-heatmode]'); if (heatBtn) { S.heatMode = heatBtn.dataset.heatmode; render(); return; }
     const pill = t.closest('.pill'); if (pill) { S.mapT = pill.dataset.map; renderMaps(); return; }
     const mapPanel = t.closest('#p1map'); if (mapPanel) { openMapModal(); return; }
+    const kabPanel = t.closest('#p2kab'); if (kabPanel) { openKabModal(); return; }
     const p1mBtn = t.closest('[data-p1m]'); if (p1mBtn) { S.p1m = (S.p1m + (+p1mBtn.dataset.p1m) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }
     const p1mDot = t.closest('[data-p1mgo]'); if (p1mDot) { S.p1m = +p1mDot.dataset.p1mgo; render(); return; }
     const p2wlBtn = t.closest('[data-p2wl]'); if (p2wlBtn) { S.p2wl = (S.p2wl + (+p2wlBtn.dataset.p2wl) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }
