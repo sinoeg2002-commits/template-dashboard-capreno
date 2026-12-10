@@ -60,6 +60,7 @@ Untuk dashboard **statis** (data dikunci di dalam file, tidak berubah walau shee
 - Perbandingan foto 0/7/14/21 HSA (Capreno vs FP) dengan popup pembesaran.
 - Analisis data otomatis (ringkasan teks) di tiap halaman, termasuk analisis faktor penyebab crop performance rendah.
 - Mode tampilan **Landscape** dan **Handphone** (freeze panes: header & filter tetap terlihat saat data di-scroll), bisa dipilih lewat bar di atas.
+- Pilihan bahasa **Indonesia** dan **English** lewat bar yang sama (tersimpan di `localStorage`, persist antar kunjungan). Cakupan terjemahan: label, tombol, judul, legenda, header tabel, pesan kosong, dan pager — semua UI tetap. Kalimat analisis data otomatis (ringkasan teks di tiap halaman, termasuk tone FGD) sengaja tetap Bahasa Indonesia di kedua mode bahasa, karena disusun dinamis dari isi data (bukan teks UI tetap).
 - Halaman **Diskusi Kelompok (FGD)**: tabel ringkasan satu baris per demo yang sudah punya data FGD (nomor demo, lokasi, nama petugas, tanggal FGD, jumlah foto, cuplikan hasil), diambil dari kolom FGD yang ada langsung di tab "Demo" (bukan tab "FGD" terpisah). Klik baris untuk detail lengkap (estimasi tanggal, contoh pertanyaan, hasil penuh). Foto FGD disimpan sebagai path teks relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan, bukan gambarnya.
 
 ## Catatan
