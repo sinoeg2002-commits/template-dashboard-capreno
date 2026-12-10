@@ -1013,7 +1013,7 @@ function buildFilterOptions() {
 }
 let savedView = 'landscape';
 try { const v = localStorage.getItem('capreno_view'); if (v === 'mobile' || v === 'landscape') savedView = v; } catch (e) { }
-const S = { page: 1, sel: {}, mapT: 'avg', basemap: 'light', p3: 0, p4: 0, p1m: 0, p2wl: 0, onlyFull: true, dd: null, view: savedView, wilayah: 'Nasional' };
+const S = { page: 1, sel: {}, mapT: 'avg', basemap: 'light', p3: 0, p4: 0, p1m: 0, p2wl: 0, heatMode: 'kab', onlyFull: true, dd: null, view: savedView, wilayah: 'Nasional' };
 // buka langsung ke satu wilayah lewat parameter URL, mis. ?wilayah=SS -- supaya tiap Squad
 // bisa dikasih link yang begitu dibuka langsung tersaring ke wilayahnya sendiri, tanpa perlu
 // klik sidebar dulu. Wilayah lain & sidebar tetap bisa diklik seperti biasa setelahnya.
@@ -1980,6 +1980,42 @@ function wlColorCell(v) {
   if (v > 0) return { bg: a >= 3 ? '#D9560B' : a >= 2 ? '#F28C42' : '#F9C99E', fg: a >= 2 ? '#fff' : '#5A3413' };
   return { bg: a >= 3 ? '#1C5DAE' : a >= 2 ? '#4F8FD6' : '#A9C8EC', fg: a >= 2 ? '#fff' : '#15315A' };
 }
+function heatDemoSVG(recs, W, H) {
+  let s = svgOpen(W, H);
+  s += `<text x="10" y="15" font-size="12" font-weight="600" fill="${NAVY}">WL per demo</text>`;
+  s += `<text x="${W - 8}" y="15" font-size="8" fill="${MUTED}" text-anchor="end">orange: Capreno unggul · biru: FP unggul</text>`;
+  if (!recs.length) return s + emptyMsg(W, H, 'Tidak ada demo pada filter ini') + '</svg>';
+  const lw = 92, cw = 29, x0 = 6 + lw, top = 24, gh = 13, th = 12;
+  ['umum', 'khusus', 'crop'].forEach((p, gi) => {
+    const gx = x0 + gi * 3 * cw;
+    s += `<rect x="${gx + 1}" y="${top}" width="${3 * cw - 2}" height="${gh - 1}" fill="#EDF2F9"/><text x="${gx + 1.5 * cw}" y="${top + 9}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${NAVY}">${p === 'crop' ? 'Crop perf.' : PLABEL[p]}</text>`;
+    for (let t = 0; t < 3; t++) s += `<text x="${gx + t * cw + cw / 2}" y="${top + gh + 9}" font-size="8" text-anchor="middle" fill="${MUTED}">${T[t].replace(' HSA', '')}</text>`;
+  });
+  s += `<text x="8" y="${top + gh + 9}" font-size="8" fill="${MUTED}">Demo (angka = HSA)</text>`;
+  const rows = recs.slice().sort((a, b) => a.id.localeCompare(b.id));
+  const y0 = top + gh + th + 2, rh = Math.min(17, (H - y0 - 4) / rows.length);
+  rows.forEach((r, i) => {
+    const y = y0 + i * rh;
+    s += `<text x="8" y="${y + rh / 2 + 3}" font-size="${Math.min(9.5, Math.max(7, rh * 0.62))}" fill="#1D2B44">${esc(r.id)}</text>`;
+    ['umum', 'khusus', 'crop'].forEach((p, gi) => {
+      for (let t = 0; t < 3; t++) {
+        const v = wlOf(r, p, t), c = wlColorCell(v), x = x0 + (gi * 3 + t) * cw;
+        s += `<rect x="${x + 0.5}" y="${y + 0.5}" width="${cw - 1}" height="${rh - 1}" fill="${c.bg}" stroke="#fff" data-tip="${esc(`${r.id} · ${PLABEL[p]} · ${T[t]}\nFP ${r.sc[p].fp[t] == null ? '–' : r.sc[p].fp[t]} → Capreno ${r.sc[p].cap[t] == null ? '–' : r.sc[p].cap[t]}\nWL ${v == null ? 'belum ada data' : fmt(v, 0, true)}`)}"/>`;
+        s += `<text x="${x + cw / 2}" y="${y + rh / 2 + 3}" font-size="${Math.min(9, Math.max(6.5, rh * 0.6))}" font-weight="600" text-anchor="middle" fill="${c.fg}" pointer-events="none">${v == null ? '–' : (v > 0 ? '+' + v : v < 0 ? MINUS + Math.abs(v) : '0')}</text>`;
+      }
+    });
+  });
+  return s + '</svg>';
+}
+function heatPanelHTML(recs, W, H) {
+  if (S.wilayah === 'Nasional') return heatSVG(recs, W, H);
+  const navH = 20;
+  const nav = `<div class="pills" style="padding:4px 8px 2px;height:${navH}px;box-sizing:border-box">` +
+    `<button class="pill${S.heatMode === 'demo' ? '' : ' on'}" data-heatmode="kab">Per Kabupaten</button>` +
+    `<button class="pill${S.heatMode === 'demo' ? ' on' : ''}" data-heatmode="demo">Per Lokasi Demo</button>` +
+    `</div>`;
+  return nav + (S.heatMode === 'demo' ? heatDemoSVG(recs, W, H - navH) : heatSVG(recs, W, H - navH));
+}
 function heatSVG(recs, W, H) {
   let s = svgOpen(W, H);
   s += `<text x="10" y="15" font-size="12" font-weight="600" fill="${NAVY}">WL per kabupaten</text>`;
@@ -2426,7 +2462,7 @@ function render() {
     $('p1ana').innerHTML = anaHTML('Analisis data', analysis1(recs), recs.length);
   } else if (S.page === 2) {
     $('p2wl').innerHTML = wlPanelHTML(recs, 552, 380);
-    $('p2heat').innerHTML = heatSVG(recs, 362, 380);
+    $('p2heat').innerHTML = heatPanelHTML(recs, 362, 380);
     $('p2kab').innerHTML = kabScatterHTML(recs, 322, 380);
     $('p2ana').innerHTML = anaHTML('Analisis data', analysis2(recs), recs.length);
   } else if (S.page === 3) {
@@ -2482,11 +2518,12 @@ function init() {
     const t = e.target;
     const ph = t.closest('.ph[data-rid]'); if (ph) { e.preventDefault(); openPM(ph.dataset.rid, ph.dataset.h); return; }
     const fgdrow = t.closest('.fgdrow[data-rid]'); if (fgdrow) { openFGD(fgdrow.dataset.rid); return; }
-    const sb = t.closest('.sb-btn'); if (sb) { S.wilayah = sb.dataset.w; buildFilterOptions(); S.p3 = 0; S.p4 = 0; S.p1m = 0; S.p2wl = 0; closeDD(); Object.values(LMAPS).forEach(m => { if (m) fitMapToWilayah(m); }); render(); return; }
+    const sb = t.closest('.sb-btn'); if (sb) { S.wilayah = sb.dataset.w; buildFilterOptions(); S.p3 = 0; S.p4 = 0; S.p1m = 0; S.p2wl = 0; S.heatMode = 'kab'; closeDD(); Object.values(LMAPS).forEach(m => { if (m) fitMapToWilayah(m); }); render(); return; }
     const tab = t.closest('.tab'); if (tab) { S.page = +tab.dataset.p; closeDD(); render(); return; }
     const fb = t.closest('.fbtn'); if (fb) { openDD(fb.dataset.k); return; }
     if (t.closest('#reset')) { FILTERS.forEach(f => { S.sel[f.k] = new Set(f.opts.map(o => o.v)); }); S.p3 = 0; S.p4 = 0; if (S.dd) { const f = FILTERS.find(x => x.k === S.dd); $('dd').innerHTML = ddHTML(f); } render(); return; }
     const bm = t.closest('[data-bm]'); if (bm) { S.basemap = bm.dataset.bm; Object.keys(LMAPS).forEach(k => setBasemapLayer(LMAPS[k], S.basemap)); renderMaps(); return; }
+    const heatBtn = t.closest('[data-heatmode]'); if (heatBtn) { S.heatMode = heatBtn.dataset.heatmode; render(); return; }
     const pill = t.closest('.pill'); if (pill) { S.mapT = pill.dataset.map; renderMaps(); return; }
     const mapPanel = t.closest('#p1map'); if (mapPanel) { openMapModal(); return; }
     const p1mBtn = t.closest('[data-p1m]'); if (p1mBtn) { S.p1m = (S.p1m + (+p1mBtn.dataset.p1m) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }
