@@ -876,6 +876,7 @@ a.ph:hover{border-color:var(--or)}
 
 #foot{position:absolute;left:14px;top:673px;font-size:10px;color:#7A5C3A}
 #tip{position:absolute;display:none;z-index:950;max-width:270px;padding:5px 8px;font-size:10.5px;line-height:1.35;color:#fff;background:var(--navy);border-radius:5px;pointer-events:none}
+#pmtip{position:fixed;display:none;z-index:1100;max-width:270px;padding:5px 8px;font-size:10.5px;line-height:1.35;color:#fff;background:var(--navy);border-radius:5px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -947,6 +948,7 @@ a.ph:hover{border-color:var(--or)}
 </div>
 <div id="pm" class="pm" hidden></div>
 <div id="mpm" class="mpm" hidden></div>
+<div id="pmtip"></div>
 <script>
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -2101,7 +2103,7 @@ function openPM(rid, h) {
 }
 function closePM() { const pm = $('pm'); if (pm.hidden) return; pm.hidden = true; pm.innerHTML = ''; }
 function kabModalHTML() {
-  return `<div class="pm-box"><div class="pm-h"><b>Efikasi gulma khusus × performa tanaman</b><span class="mut">per kabupaten · wilayah ${esc(S.wilayah)}</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-kabwrap">${kabScatterHTML(filtered(), 760, 560)}</div></div>`;
+  return `<div class="pm-box" style="width:656px"><div class="pm-h"><b>Efikasi gulma khusus × performa tanaman</b><span class="mut">per kabupaten · wilayah ${esc(S.wilayah)}</span><button class="pm-x" type="button" aria-label="Tutup">✕</button></div><div class="pm-kabwrap">${kabScatterHTML(filtered(), 608, 448)}</div></div>`;
 }
 function openKabModal() {
   const pm = $('pm'); pm.innerHTML = kabModalHTML(); pm.hidden = false;
@@ -2575,6 +2577,19 @@ function init() {
     const bm = t.closest('[data-bm]'); if (bm) { S.basemap = bm.dataset.bm; Object.keys(LMAPS).forEach(k => setBasemapLayer(LMAPS[k], S.basemap)); renderMaps(); return; }
     const pill = t.closest('.pill'); if (pill) { S.mapT = pill.dataset.map; renderMaps(); return; }
   });
+  // Tooltip data-tip di dalam #pm (foto/FGD/popup grafik kabupaten) -- #pm ada di luar #stage
+  // jadi tak lewat zoom-scale-nya #tip; pakai elemen & posisi sendiri (position:fixed, relatif viewport).
+  const pmtip = $('pmtip');
+  $('pm').addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { pmtip.style.display = 'none'; return; }
+    pmtip.innerHTML = esc(el.getAttribute('data-tip')).replace(/\n/g, '<br>'); pmtip.style.display = 'block';
+    let x = e.clientX + 12, y = e.clientY + 12;
+    if (x + pmtip.offsetWidth > window.innerWidth) x -= pmtip.offsetWidth + 24;
+    if (y + pmtip.offsetHeight > window.innerHeight) y -= pmtip.offsetHeight + 24;
+    pmtip.style.left = x + 'px'; pmtip.style.top = y + 'px';
+  });
+  $('pm').addEventListener('mouseleave', () => { pmtip.style.display = 'none'; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDD(); closePM(); closeMapModal(); } });
   // semua event listener sudah terpasang di atas -- baru render pertama kali di sini,
   // dibungkus try/catch supaya error tak terduga (mis. dari basemap peta) tidak pernah
