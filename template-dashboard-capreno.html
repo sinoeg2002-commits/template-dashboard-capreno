@@ -1990,19 +1990,30 @@ function heatSVG(recs, W, H) {
   const hasAnyScore = list => ['umum', 'khusus', 'crop'].some(p => [0, 1, 2].some(t => statP(list, p, t).n));
   const kabs = [...byKab.keys()].filter(k => hasAnyScore(byKab.get(k))).sort((a, b) => a.localeCompare(b, 'id'));
   if (!kabs.length) return s + emptyMsg(W, H, 'Tidak ada demo dengan Kabupaten terisi pada filter ini') + '</svg>';
-  const lw = 72, nw = 20, cw = 29, x0 = 6 + lw + nw, top = 24, gh = 13, th = 12;
+  const showSquad = S.wilayah === 'Nasional';
+  const lw = showSquad ? 54 : 72, sqw = showSquad ? 40 : 0, nw = 18, cw = showSquad ? 26 : 29;
+  const x0 = 6 + lw + sqw + nw, top = 24, gh = 13, th = 12;
+  function kabWilayah(list) {
+    const cnt = new Map();
+    list.forEach(r => cnt.set(r.wilayah, (cnt.get(r.wilayah) || 0) + 1));
+    return [...cnt.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  }
   ['umum', 'khusus', 'crop'].forEach((p, gi) => {
     const gx = x0 + gi * 3 * cw;
     s += `<rect x="${gx + 1}" y="${top}" width="${3 * cw - 2}" height="${gh - 1}" fill="#EDF2F9"/><text x="${gx + 1.5 * cw}" y="${top + 9}" font-size="8.5" font-weight="700" text-anchor="middle" fill="${NAVY}">${p === 'crop' ? 'Crop perf.' : PLABEL[p]}</text>`;
     for (let t = 0; t < 3; t++) s += `<text x="${gx + t * cw + cw / 2}" y="${top + gh + 9}" font-size="8" text-anchor="middle" fill="${MUTED}">${T[t].replace(' HSA', '')}</text>`;
   });
   s += `<text x="8" y="${top + gh + 9}" font-size="8" fill="${MUTED}">Kabupaten</text>`;
-  s += `<text x="${6 + lw + nw - 2}" y="${top + gh + 9}" font-size="8" fill="${MUTED}" text-anchor="end">N</text>`;
+  if (showSquad) s += `<text x="${6 + lw + 2}" y="${top + gh + 9}" font-size="8" fill="${MUTED}">Squad</text>`;
+  s += `<text x="${6 + lw + sqw + nw - 2}" y="${top + gh + 9}" font-size="8" fill="${MUTED}" text-anchor="end">N</text>`;
   const y0 = top + gh + th + 2, rh = Math.min(28, (H - y0 - 4) / kabs.length);
   kabs.forEach((kab, i) => {
-    const list = byKab.get(kab), y = y0 + i * rh, nameSz = Math.min(9.5, Math.max(6.5, rh * 0.42)), cy = y + rh / 2 + nameSz * 0.35;
-    s += `<text x="8" y="${cy}" font-size="${nameSz}" fill="#1D2B44">${esc(kabShort(kab))}</text>`;
-    s += `<text x="${6 + lw + nw - 2}" y="${cy}" font-size="${nameSz}" fill="${MUTED}" text-anchor="end">${list.length}</text>`;
+    const list = byKab.get(kab), y = y0 + i * rh, label = kabShort(kab);
+    const fitSz = (lw - 6) / Math.max(1, label.length * 0.56);
+    const nameSz = Math.min(9.5, Math.max(6.5, rh * 0.42), fitSz), cy = y + rh / 2 + nameSz * 0.35;
+    s += `<text x="8" y="${cy}" font-size="${nameSz}" fill="#1D2B44">${esc(label)}</text>`;
+    if (showSquad) s += `<text x="${6 + lw + 2}" y="${cy}" font-size="${Math.min(nameSz, 8)}" fill="${MUTED}">${esc(kabWilayah(list))}</text>`;
+    s += `<text x="${6 + lw + sqw + nw - 2}" y="${cy}" font-size="${nameSz}" fill="${MUTED}" text-anchor="end">${list.length}</text>`;
     ['umum', 'khusus', 'crop'].forEach((p, gi) => {
       for (let t = 0; t < 3; t++) {
         const st = statP(list, p, t), v = st.n ? Math.round(st.wl * 10) / 10 : null, c = wlColorCell(v), x = x0 + (gi * 3 + t) * cw;
