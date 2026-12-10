@@ -841,7 +841,7 @@ a.ph:hover{border-color:var(--or)}
 .mpm-x:hover{background:#E1E7F0}
 .mpm-body{position:relative;width:100%;height:min(70vh,640px);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 #mapModal{position:absolute;inset:0}
-#p1map .mapov,#p2map .mapov{cursor:zoom-in}
+#p1map .mapov{cursor:zoom-in}
 /* peta di dalam popup interaktif (geser/zoom) -- biarkan klik di area kosong .mapov tembus
    ke peta Leaflet (.mapbase) di bawahnya, kecuali pada pill/legend/marker yang memang perlu
    diklik/di-hover sendiri. Hanya berlaku di dalam popup, peta kecil (p1map/p2map) tak disentuh. */
@@ -924,7 +924,7 @@ a.ph:hover{border-color:var(--or)}
   <section class="page" id="p2" style="display:none">
     <div class="panel" id="p2wl" style="left:8px;top:0px;width:552px;height:380px"></div>
     <div class="panel" id="p2heat" style="left:566px;top:0px;width:362px;height:380px"></div>
-    <div class="panel" id="p2map" style="left:934px;top:0px;width:322px;height:380px"></div>
+    <div class="panel" id="p2kab" style="left:934px;top:0px;width:322px;height:380px"></div>
     <div class="panel ana" id="p2ana" style="left:8px;top:386px;width:996px;height:110px"></div>
   </section>
   <section class="page" id="p3" style="display:none">
@@ -1069,6 +1069,46 @@ function cleanVar(s) {
   const g = VAR_GROUPS.find(g => g.variants.includes(key));
   return g ? g.canon : t;
 }
+// Alias penulisan kabupaten (petugas isi bebas teks, banyak ejaan/singkatan
+// beda untuk tempat yang sama) -- murni menggabungkan ejaan, tidak menebak
+// kabupaten untuk baris yang kolom Kabupaten-nya kosong (lihat KAB_FROM_ID).
+const KAB_ALIASES = {
+  'lamsel': 'Lampung Selatan', 'lampung selatan': 'Lampung Selatan', 'katibung': 'Lampung Selatan',
+  'lamteng': 'Lampung Tengah', 'lampung tengah': 'Lampung Tengah',
+  'lamtim': 'Lampung Timur', 'lampung timur': 'Lampung Timur',
+  'lamput': 'Lampung Utara', 'lampung utara': 'Lampung Utara',
+  'okus': 'Ogan Komering Ulu Selatan', 'oku selatan': 'Ogan Komering Ulu Selatan', 'ogan komering ulu selatan': 'Ogan Komering Ulu Selatan',
+  'okut': 'Ogan Komering Ulu Timur', 'oku timur': 'Ogan Komering Ulu Timur', 'ogan komering ulu timur': 'Ogan Komering Ulu Timur',
+  'oki': 'Ogan Komering Ilir', 'ogan komering ilir': 'Ogan Komering Ilir',
+};
+function cleanKab(raw) {
+  if (!raw || raw === NA) return null;
+  const key = String(raw).trim().toLowerCase();
+  return KAB_ALIASES[key] || String(raw).trim();
+}
+// Demo tertentu (wilayah SS) yang kolom Kabupaten-nya kosong di sheet, tapi
+// kabupatennya eksplisit disebut di teks Lokasi Demo / Nomor Demo -- ditelusuri
+// manual 10 Des 2026. Dikunci dengan srcTag+id karena id pendek ("02","03")
+// dipakai ulang oleh beberapa petugas berbeda di sheet yang sama.
+const KAB_FROM_ID = {
+  'SS1|OKUS R 05': 'Ogan Komering Ulu Selatan', // desa Buay Pemaca
+  'SS2|Lamteng D 01': 'Lampung Tengah', // desa Dono Arum, Kec. Seputih Agung
+  'SS2|Lamteng D 02': 'Lampung Tengah', // lokasi sebut "Central Lampung Regency"
+  'SS2|Lamteng D 03': 'Lampung Tengah', // lokasi sebut "Central Lampung Regency"
+  'SS2|OKU R 01': 'Ogan Komering Ulu Timur', // lokasi sebut "kab. OKU timur"
+  'SS2|OKU R 03': 'Ogan Komering Ulu Timur', // lokasi sebut "kab. OKU timur"
+  'SS2|02': 'Tulang Bawang Barat', // Ir. Agung -- lokasi sebut "Kab. Tulang Bawang Barat"
+  'SS2|04': 'Lampung Tengah', // Della -- lokasi sebut "Central Lampung Regency"
+  'SS2|05': 'Lampung Tengah', // Della -- lokasi sebut "Central Lampung Regency"
+  'SS|DA 03 Negeri Katon (Sidomulyo)': 'Pesawaran', // Kec. Negeri Katon = Kab. Pesawaran
+  'SS|DA 06 Jati Agung': 'Lampung Selatan', // Kec. Jati Agung = Kab. Lampung Selatan
+  'SS|DA 07 Jati Agung (Gedung Agung)': 'Lampung Selatan',
+  'SS|HENDRIK - 01': 'Lampung Tengah', // satu klaster desa dgn "Hendrik, 02" (Kec. Putra Rumbia)
+  'SS|Hendrik, 02': 'Lampung Tengah', // lokasi sebut "kec putra rumbia"
+  'SS|03': 'Lampung Tengah', // Hendrik Putra Remaja -- desa Tugu Payung, satu klaster dgn di atas
+  // "DA 05 Trirahayu" (SS, Dwi Aprianto) sengaja TIDAK dipetakan -- lokasi
+  // kosong di sheet, nama desa saja tidak cukup buat dipastikan kabupatennya.
+};
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 function parseGvizDate(v) {
   if (v == null) return null;
@@ -1189,7 +1229,8 @@ function rowToRecord(row, srcTag, wilayah, col) {
   }
   let kab = g(col.kab);
   if (!kab) { const lok = g(col.lokasi); const m = lok && String(lok).match(/Kabupaten\s+([^,]+)/i); if (m) kab = m[1].trim(); }
-  if (!kab) kab = NA;
+  if (!kab) kab = KAB_FROM_ID[srcTag + '|' + String(id).trim()] || null;
+  kab = cleanKab(kab) || NA;
   const sc3 = (fpIdx, capIdx) => ({ fp: fpIdx.map(gn), cap: capIdx.map(gn) });
   return {
     id: String(id).trim(), ss: srcTag, wilayah,
@@ -1737,6 +1778,101 @@ function mapPanelHTML(lmap, W, H, legendH) {
 }
 
 /* ============ page 2: win-lose ============ */
+function kabShort(k) {
+  return k.replace(/^Ogan Komering Ulu /, 'OKU ').replace(/^Ogan Komering Ilir$/, 'OKI').replace(/^Tulang Bawang Barat$/, 'TB Barat');
+}
+function kabScatterHTML(recs, W, H) {
+  const byKab = new Map();
+  recs.forEach(r => {
+    if (!r.kab || r.kab === NA) return;
+    if (!byKab.has(r.kab)) byKab.set(r.kab, []);
+    byKab.get(r.kab).push(r);
+  });
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const pts = [];
+  byKab.forEach((list, kab) => {
+    const khususVals = list.map(r => wlAvg(r, 'khusus')).filter(v => v != null);
+    const cropVals = list.map(r => wlAvg(r, 'crop')).filter(v => v != null);
+    if (!khususVals.length || !cropVals.length) return;
+    pts.push({ kab, n: khususVals.length, nTotal: list.length, khusus: mean(khususVals), crop: mean(cropVals) });
+  });
+
+  let s = svgOpen(W, H);
+  s += `<text x="10" y="15" font-size="11.5" font-weight="600" fill="${NAVY}">Efikasi khusus × performa, per kabupaten</text>`;
+  if (!pts.length) return s + emptyMsg(W, H, 'Tidak ada demo dengan kabupaten & skor pada filter ini') + '</svg>';
+  s += `<text x="${W - 8}" y="15" font-size="7.2" fill="${MUTED}" text-anchor="end">rerata WL 7–21 HSA</text>`;
+
+  const PAD = { l: 28, r: 14, t: 22 };
+  const legendH = 44;
+  const plotW = W - PAD.l - PAD.r, plotH = H - PAD.t - legendH;
+  const maxAbs = Math.max(1, ...pts.map(p => Math.max(Math.abs(p.khusus), Math.abs(p.crop))));
+  const DOM = Math.ceil(maxAbs * 10) / 10 + 0.2;
+  const sx = v => PAD.l + (v + DOM) / (2 * DOM) * plotW;
+  const sy = v => PAD.t + (1 - (v + DOM) / (2 * DOM)) * plotH;
+  const maxN = Math.max(...pts.map(p => p.n));
+  const rad = n => 4 + Math.sqrt(n / maxN) * 9;
+
+  // kuadran tint halus (hijau=unggul 2 sisi, merah=tertinggal 2 sisi, krem=campuran)
+  s += `<rect x="${sx(0).toFixed(1)}" y="${PAD.t}" width="${(PAD.l + plotW - sx(0)).toFixed(1)}" height="${(sy(0) - PAD.t).toFixed(1)}" fill="#EAF7EC"/>`;
+  s += `<rect x="${PAD.l}" y="${sy(0).toFixed(1)}" width="${(sx(0) - PAD.l).toFixed(1)}" height="${(PAD.t + plotH - sy(0)).toFixed(1)}" fill="#FBEAEA"/>`;
+  s += `<rect x="${sx(0).toFixed(1)}" y="${sy(0).toFixed(1)}" width="${(PAD.l + plotW - sx(0)).toFixed(1)}" height="${(PAD.t + plotH - sy(0)).toFixed(1)}" fill="#F7F4EC"/>`;
+  s += `<rect x="${PAD.l}" y="${PAD.t}" width="${(sx(0) - PAD.l).toFixed(1)}" height="${(sy(0) - PAD.t).toFixed(1)}" fill="#F7F4EC"/>`;
+  s += `<line x1="${sx(0).toFixed(1)}" y1="${PAD.t}" x2="${sx(0).toFixed(1)}" y2="${PAD.t + plotH}" stroke="#B9C5D8"/>`;
+  s += `<line x1="${PAD.l}" y1="${sy(0).toFixed(1)}" x2="${PAD.l + plotW}" y2="${sy(0).toFixed(1)}" stroke="#B9C5D8"/>`;
+  s += `<text x="${(PAD.l + plotW / 2).toFixed(1)}" y="${PAD.t + plotH + 11}" font-size="7.2" fill="${MUTED}" text-anchor="middle">Efikasi gulma khusus (WL) →</text>`;
+  s += `<text x="${(PAD.l - 20).toFixed(1)}" y="${(PAD.t + plotH / 2).toFixed(1)}" font-size="7.2" fill="${MUTED}" text-anchor="middle" transform="rotate(-90 ${(PAD.l - 20).toFixed(1)} ${(PAD.t + plotH / 2).toFixed(1)})">↑ Performa tanaman (WL)</text>`;
+
+  // Penempatan label anti-tabrakan: titik dengan N lebih besar (lebih
+  // penting) dapat posisi "atas" lebih dulu; titik berikutnya coba
+  // atas/bawah/kanan/kiri, pakai posisi pertama yang bebas tabrakan dengan
+  // label yang sudah ditaruh. Perlu ini karena titiknya berubah-ubah sesuai
+  // filter/wilayah yang aktif -- tidak bisa pakai posisi tetap per nama.
+  const FONT = 7;
+  const placedBoxes = [];
+  function labelBox(c, tw, th) {
+    const x0 = c.anchor === 'middle' ? c.x - tw / 2 : c.anchor === 'start' ? c.x : c.x - tw;
+    return { x0, x1: x0 + tw, y0: c.y - th, y1: c.y };
+  }
+  function boxesOverlap(a, b) { return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0; }
+  function placeLabel(cx, cy, rr, text) {
+    const tw = text.length * FONT * 0.56 + 4, th = FONT + 3;
+    const candidates = [
+      { x: cx, y: cy - rr - 3, anchor: 'middle' },
+      { x: cx, y: cy + rr + th, anchor: 'middle' },
+      { x: cx + rr + 4, y: cy + th / 3, anchor: 'start' },
+      { x: cx - rr - 4, y: cy + th / 3, anchor: 'end' },
+    ];
+    for (const c of candidates) {
+      const box = labelBox(c, tw, th);
+      if (!placedBoxes.some(b => boxesOverlap(box, b))) { placedBoxes.push(box); return c; }
+    }
+    return null; // tidak ada posisi bebas tabrakan -- biarkan tanpa label langsung, cukup lewat hover
+  }
+
+  pts.sort((a, b) => b.n - a.n);
+  const drawn = pts.map(p => ({ p, cx: sx(p.khusus), cy: sy(p.crop), rr: rad(p.n) }));
+  // Daftar dulu semua lingkaran titik sbg zona terlarang, SEBELUM menata label
+  // manapun -- supaya label titik besar yang diproses lebih dulu tidak
+  // kebetulan nongkrong tepat di atas titik kecil yang baru digambar belakangan.
+  drawn.forEach(d => placedBoxes.push({ x0: d.cx - d.rr, x1: d.cx + d.rr, y0: d.cy - d.rr, y1: d.cy + d.rr }));
+  drawn.forEach(({ p, cx, cy, rr }) => {
+    const color = (p.khusus >= 0 && p.crop >= 0) ? GC.g : (p.khusus < 0 && p.crop < 0) ? GC.r : GC.y;
+    const nTxt = p.nTotal > p.n ? `${p.n} dari ${p.nTotal} demo ada skor` : `${p.n} demo`;
+    const tip = `${p.kab}\n${nTxt}\nGulma khusus: ${fmt(p.khusus, 2, true)} · Crop: ${fmt(p.crop, 2, true)}`;
+    s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr.toFixed(1)}" fill="${color}" fill-opacity=".85" stroke="#fff" stroke-width="1" data-tip="${esc(tip)}"/>`;
+    const label = kabShort(p.kab), pos = placeLabel(cx, cy, rr, label);
+    if (pos) s += `<text x="${pos.x.toFixed(1)}" y="${pos.y.toFixed(1)}" font-size="${FONT}" font-weight="600" fill="#1D2B44" text-anchor="${pos.anchor}">${esc(label)}</text>`;
+  });
+
+  const ly = H - legendH + 10;
+  s += `<circle cx="14" cy="${ly}" r="4" fill="${GC.g}"/><text x="22" y="${ly + 3}" font-size="7.2" fill="${MUTED}">Unggul 2 sisi</text>`;
+  s += `<circle cx="14" cy="${ly + 13}" r="4" fill="${GC.y}"/><text x="22" y="${ly + 16}" font-size="7.2" fill="${MUTED}">Campuran</text>`;
+  s += `<circle cx="14" cy="${ly + 26}" r="4" fill="${GC.r}"/><text x="22" y="${ly + 29}" font-size="7.2" fill="${MUTED}">Tertinggal 2 sisi</text>`;
+  s += `<text x="${W - 8}" y="${ly + 3}" font-size="6.8" fill="${MUTED}" text-anchor="end">Ukuran titik = N demo</text>`;
+  s += `<text x="${W - 8}" y="${ly + 16}" font-size="6.8" fill="${MUTED}" text-anchor="end">dengan skor, per kabupaten</text>`;
+  s += `<text x="${W - 8}" y="${ly + 29}" font-size="6.8" fill="${MUTED}" text-anchor="end">Tanpa Kabupaten: tidak tampil</text>`;
+  return s + '</svg>';
+}
 function wlPanelHTML(recs, W, H) {
   const ri = S.p2wl || 0, view = MATRIX_VIEWS[ri], navH = 22;
   const dots = MATRIX_VIEWS.map((m, i) => `<i class="p1mdot${i === ri ? ' on' : ''}" data-p2wlgo="${i}" title="${m.title}"></i>`).join('');
@@ -2159,7 +2295,18 @@ function analysis2(recs) {
   const tot = recs.map(r => { const v = ps.flatMap(p => [0, 1, 2].map(t => wlOf(r, p, t))).filter(x => x != null); return { id: r.id, v: sum(v), c: v.length }; }).filter(x => x.c).sort((a, b) => b.v - a.v);
   if (tot.length >= 3) o.push(`<b>Demo menonjol.</b> Total WL tertinggi ${tot.slice(0, 2).map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}; terendah ${tot.slice(-2).reverse().map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}.`);
   const allGreen = recs.filter(r => ps.every(p => (wlAvg(r, p) || 0) > 0)), cropRed = recs.filter(r => (wlAvg(r, 'crop') || 0) < 0 && ((wlAvg(r, 'umum') || 0) > 0 || (wlAvg(r, 'khusus') || 0) > 0));
-  o.push(`<b>Peta (rerata 7\u201321 HSA).</b> Tiga sisi hijau: ${allGreen.length} demo. Gulma lebih bersih tetapi sisi tanaman merah: ${cropRed.length} demo${cropRed.length && cropRed.length <= 4 ? ' (' + cropRed.map(r => esc(r.id)).join(', ') + ')' : ''}.`);
+  o.push(`<b>Tiga sisi (rerata 7\u201321 HSA).</b> Unggul di ketiga sisi: ${allGreen.length} demo. Gulma lebih bersih tetapi sisi tanaman merah: ${cropRed.length} demo${cropRed.length && cropRed.length <= 4 ? ' (' + cropRed.map(r => esc(r.id)).join(', ') + ')' : ''}.`);
+  const byKab = new Map();
+  recs.forEach(r => { if (!r.kab || r.kab === NA) return; if (!byKab.has(r.kab)) byKab.set(r.kab, []); byKab.get(r.kab).push(r); });
+  let kabGood = 0, kabBad = 0, kabMix = 0, kabN = 0;
+  byKab.forEach(list => {
+    const kv = list.map(r => wlAvg(r, 'khusus')).filter(v => v != null), cv = list.map(r => wlAvg(r, 'crop')).filter(v => v != null);
+    if (!kv.length || !cv.length) return;
+    kabN++;
+    const mk = sum(kv) / kv.length, mc = sum(cv) / cv.length;
+    if (mk >= 0 && mc >= 0) kabGood++; else if (mk < 0 && mc < 0) kabBad++; else kabMix++;
+  });
+  if (kabN) o.push(`<b>Per kabupaten (gulma khusus \u00d7 crop).</b> Dari ${kabN} kabupaten dengan data: ${kabGood} unggul kedua sisi, ${kabMix} campuran, ${kabBad} tertinggal kedua sisi dibanding FP. Lihat kartu di kanan untuk sebarannya.`);
   return o;
 }
 function analysis3(recs, visible, list) {
@@ -2235,7 +2382,6 @@ function closeDD() { S.dd = null; const dd = $('dd'); dd.hidden = true; updateFi
 /* ============ render ============ */
 function renderMaps() {
   if (S.page === 1) updateMapPanel('p1map', 270, 380, 50);
-  if (S.page === 2) updateMapPanel('p2map', 322, 380, 34);
   if (!$('mpm').hidden && mapModalDims) updateMapPanel('mapModal', mapModalDims.W, mapModalDims.H, 50, true);
 }
 function updateSidebar() {
@@ -2263,6 +2409,7 @@ function render() {
   } else if (S.page === 2) {
     $('p2wl').innerHTML = wlPanelHTML(recs, 552, 380);
     $('p2heat').innerHTML = heatSVG(recs, 362, 380);
+    $('p2kab').innerHTML = kabScatterHTML(recs, 322, 380);
     $('p2ana').innerHTML = anaHTML('Analisis data', analysis2(recs), recs.length);
   } else if (S.page === 3) {
     const r = p3HTML(recs);
@@ -2323,7 +2470,7 @@ function init() {
     if (t.closest('#reset')) { FILTERS.forEach(f => { S.sel[f.k] = new Set(f.opts.map(o => o.v)); }); S.p3 = 0; S.p4 = 0; if (S.dd) { const f = FILTERS.find(x => x.k === S.dd); $('dd').innerHTML = ddHTML(f); } render(); return; }
     const bm = t.closest('[data-bm]'); if (bm) { S.basemap = bm.dataset.bm; Object.keys(LMAPS).forEach(k => setBasemapLayer(LMAPS[k], S.basemap)); renderMaps(); return; }
     const pill = t.closest('.pill'); if (pill) { S.mapT = pill.dataset.map; renderMaps(); return; }
-    const mapPanel = t.closest('#p1map, #p2map'); if (mapPanel) { openMapModal(); return; }
+    const mapPanel = t.closest('#p1map'); if (mapPanel) { openMapModal(); return; }
     const p1mBtn = t.closest('[data-p1m]'); if (p1mBtn) { S.p1m = (S.p1m + (+p1mBtn.dataset.p1m) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }
     const p1mDot = t.closest('[data-p1mgo]'); if (p1mDot) { S.p1m = +p1mDot.dataset.p1mgo; render(); return; }
     const p2wlBtn = t.closest('[data-p2wl]'); if (p2wlBtn) { S.p2wl = (S.p2wl + (+p2wlBtn.dataset.p2wl) + MATRIX_VIEWS.length) % MATRIX_VIEWS.length; render(); return; }

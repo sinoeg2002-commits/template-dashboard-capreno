@@ -55,7 +55,8 @@ Untuk dashboard **statis** (data dikunci di dalam file, tidak berubah walau shee
 - Sidebar filter wilayah (Nasional/SS/EJ EI/Sulawesi, NS/CJ/WJ menyusul) + link langsung per wilayah lewat `?wilayah=...` — lihat bagian di atas.
 - 4 halaman: Skoring Herbi FP vs Capreno, Win-Lose Capreno - Herbi FP, Dokumentasi Demo Komersial, Diskusi Kelompok (FGD).
 - Filter multi-kriteria (herbi pembanding, varietas, petugas, lokasi, kabupaten, timing aplikasi, fase daun gulma, olah tanah, pola tanam, bulan tanam) dengan jumlah demo per opsi.
-- Peta sebaran demo (basemap Esri, 2 gaya: Minimal & Terrain) — butuh koneksi internet saat dibuka; tanpa koneksi otomatis fallback ke grid koordinat.
+- Peta sebaran demo di halaman 1 (basemap Esri, 2 gaya: Minimal & Terrain) — butuh koneksi internet saat dibuka; tanpa koneksi otomatis fallback ke grid koordinat.
+- Di halaman 2 (Win-Lose), kartu peta diganti dengan grafik sebar "Efikasi gulma khusus × performa tanaman" per kabupaten — satu titik per kabupaten (rata-rata WL 7–21 HSA semua demo di kabupaten itu), warna hijau/kuning/merah menandai unggul/campuran/tertinggal dibanding FP di kedua sisi, ukuran titik = jumlah demo dengan skor. Kabupaten yang ejaan/singkatannya beda-beda (mis. "Lamsel" vs "Lampung Selatan") digabung otomatis; demo yang kolom Kabupaten-nya kosong di sheet tapi disebut eksplisit di teks lokasi/nomor demo (lihat kode `KAB_FROM_ID`) ikut dihitung — demo yang benar-benar tidak bisa dipastikan kabupatennya tidak ditampilkan di kartu ini (tetap tampil di halaman lain).
 - Perbandingan foto 0/7/14/21 HSA (Capreno vs FP) dengan popup pembesaran.
 - Analisis data otomatis (ringkasan teks) di tiap halaman, termasuk analisis faktor penyebab crop performance rendah.
 - Mode tampilan **Landscape** dan **Handphone** (freeze panes: header & filter tetap terlihat saat data di-scroll), bisa dipilih lewat bar di atas.
