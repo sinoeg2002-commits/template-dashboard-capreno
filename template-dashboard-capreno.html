@@ -772,6 +772,9 @@ body.map-modal-open #hdr{z-index:1050}
 .pill.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .mlegend{display:flex;gap:6px;padding:3px 8px 0;font-size:8.5px;line-height:11px;color:#34435C;overflow:hidden;background:#fff;position:relative;z-index:2}
 .mlegend .mk{flex:none}
+.mhead-compact{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.mhead-compact .pillscol{flex:none}
+.mhead-compact .mlegend-inline{padding:0;flex:1;min-width:0}
 .mapbase{position:absolute;inset:0;background:#EEF2F8;z-index:1}
 .mapbase.bm-light .leaflet-tile-pane{filter:saturate(.95) brightness(1.02)}
 .mapbase.bm-terrain .leaflet-tile-pane{filter:saturate(.55) brightness(1.05) hue-rotate(-6deg)}
@@ -2037,14 +2040,19 @@ function mapPanelHTML(lmap, W, H, legendH, compact = false) {
   const bmPills = [['light', 'Minimal'], ['terrain', 'Terrain']]
     .map(([k, l]) => `<button class="pill${S.basemap === k ? ' on' : ''}" data-bm="${k}">${l}</button>`).join('');
   const key = `<svg class="mk" viewBox="0 0 30 26" width="30" height="26"><path d="M4 6L15 22" stroke="#B8C1CF" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M4 6L26 6" stroke="#B8C1CF" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M26 6L15 22" stroke="#B8C1CF" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
-  const legend = `<div class="mlegend" style="height:${legendH}px">${key}<div><div>${t('sisiWl')}</div><div><i class="dot" style="background:${GC.g}"></i>${t('legWlCapreno')} <i class="dot" style="background:${GC.y}"></i>${t('legWlImbang')} <i class="dot" style="background:${GC.r}"></i>${t('legWlFp')} <i class="dot" style="background:${GC.n}"></i>${t('legWlNa')}</div></div></div>`;
-  // Di dalam modal, judul "Demo and win-lose spread" sudah ditampilkan di header
-  // modal (.mpm-h) -- di sini judulnya disembunyikan dan baris pills digeser naik
-  // supaya kanvas peta dapat tinggi ekstra, bukan cuma ruang kosong bekas judul.
-  const headH = compact ? 42 : 50;
-  const title = compact ? '' : `<span class="pt">${t('sebaranDemoWinLose')}</span>`;
-  const mapH = H - headH - legendH;
-  return `<div class="mhead" style="height:${headH}px">${title}<div class="pills">${pills}</div><div class="pills">${bmPills}</div></div><div style="height:${mapH}px">${mapSVG(lmap, W, mapH)}</div>${legend}`;
+  const legendInner = `${key}<div><div>${t('sisiWl')}</div><div><i class="dot" style="background:${GC.g}"></i>${t('legWlCapreno')} <i class="dot" style="background:${GC.y}"></i>${t('legWlImbang')} <i class="dot" style="background:${GC.r}"></i>${t('legWlFp')} <i class="dot" style="background:${GC.n}"></i>${t('legWlNa')}</div></div>`;
+  if (compact) {
+    // Di dalam modal, judul "Demo and win-lose spread" sudah ditampilkan di header
+    // modal (.mpm-h) -- di sini judulnya disembunyikan. Legend yang tadinya jadi
+    // baris sendiri di bawah peta ditarik naik jadi satu baris dengan pills,
+    // supaya seluruh ruang bekas legend di bawah ikut dibebaskan untuk kanvas peta.
+    const headH = 41;
+    const mapH = H - headH;
+    return `<div class="mhead mhead-compact" style="height:${headH}px"><div class="pillscol"><div class="pills">${pills}</div><div class="pills">${bmPills}</div></div><div class="mlegend mlegend-inline">${legendInner}</div></div><div style="height:${mapH}px">${mapSVG(lmap, W, mapH)}</div>`;
+  }
+  const legend = `<div class="mlegend" style="height:${legendH}px">${legendInner}</div>`;
+  const mapH = H - 50 - legendH;
+  return `<div class="mhead" style="height:50px"><span class="pt">${t('sebaranDemoWinLose')}</span><div class="pills">${pills}</div><div class="pills">${bmPills}</div></div><div style="height:${mapH}px">${mapSVG(lmap, W, mapH)}</div>${legend}`;
 }
 
 /* ============ page 2: win-lose ============ */
