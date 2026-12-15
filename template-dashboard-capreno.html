@@ -984,6 +984,7 @@ const T = ['7 HSA', '14 HSA', '21 HSA'];
 const PLABEL = { umum: 'Gulma umum', khusus: 'Gulma khusus', crop: 'Crop performa' };
 const PLABEL_EN = { umum: 'General weeds', khusus: 'Hard-to-control weeds', crop: 'Crop performance' };
 const pLabel = p => S.lang === 'en' ? PLABEL_EN[p] : PLABEL[p];
+const hw = s => S.lang === 'en' ? String(s).replace(/HSA/g, 'DAA').replace(/HST/g, 'DAP') : String(s);
 // I18N: terjemahan UI tetap (label, judul, tombol, legenda, header, pesan kosong, pager).
 // Kalimat analisis data otomatis (analysis1-4) SENGAJA tidak diterjemahkan -- tetap Bahasa
 // Indonesia di kedua bahasa, sesuai keputusan cakupan (lihat percakapan).
@@ -1057,6 +1058,50 @@ const I18N = {
     susulanLine: (fpT, capT) => `Susulan: FP ${fpT} petani · Capreno ${capT}`, dariLabel: 'dari',
     data60Line: n => `Data 60 HST baru terisi di sebagian kecil demo (n = ${n}).`,
     legFpAplikasi: 'FP: aplikasi lagi / tidak', legCapAplikasi: 'Capreno: aplikasi lagi / tidak',
+    anaNoMatch: 'Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.',
+    anaBelumAdaSkor: 'Belum ada skor pada demo terpilih.',
+    verdictUp: 'unggul atas FP', verdictEq: 'setara FP', verdictDown: 'di bawah FP', verdictCropUp: 'di atas FP',
+    anaNaik: 'naik ', anaTurun: 'turun ', anaStabil: 'stabil',
+    anaCakupanLabel: 'Cakupan.',
+    anaCakupanBody: (n, total, kabs, fpName, fpN, varName, varN) => `${n} dari ${total} demo di ${kabs} kabupaten; pembanding terbanyak ${fpName} (${fpN}), varietas ${varName} (${varN}).`,
+    anaDemoSedikit: ' Demo sedikit, baca sebagai gambaran awal.',
+    anaKhususExtra: (baik, total) => ` ${baik} dari ${total} demo menilai Capreno lebih baik untuk gulma sulit.`,
+    anaSkorVs: (cap, fp, tlabel) => `skor ${cap} vs ${fp} (${tlabel})`,
+    anaMenangImbangKalah: (win, tie, lose, n) => `Menang ${win}, imbang ${tie}, kalah ${lose} dari ${n} demo.`,
+    anaTerendahVarietas: (varName, wl, n) => ` Terendah: varietas ${varName} (${wl}, n=${n}).`,
+    anaCropLabel: 'Crop performa.',
+    anaKalahDemo: (lose, n) => `kalah di ${lose} dari ${n} demo.`,
+    anaPlotDisukaiLabel: 'Plot disukai.',
+    anaCaprenoDipilihPrefix: 'Capreno dipilih di ',
+    anaSusulan60: (fpIya, fpN, capIya, capN) => ` Susulan 60 HST: FP ${fpIya}/${fpN}, Capreno ${capIya}/${capN} petani.`,
+    anaKomentarLabel: 'Komentar.', anaPilihCaprenoTag: 'pilih Capreno', anaSoalTanamanTag: 'soal tanaman',
+    anaRingkasanLabel: 'Ringkasan.',
+    anaRingkasanBody: (total, pos, neg, tie, n) => `Dari ${total} metrik, WL rata-rata positif di ${pos}, negatif di ${neg}, imbang di ${tie} (${n} demo).`,
+    anaBacaHatiHati: ' Demo sedikit, baca hati-hati.',
+    anaHsaSeries: '(7/14/21 HSA)',
+    anaMenangPctBody: (tlabel, win, pct, tie, lose) => `Di ${tlabel} Capreno menang ${win} demo (${pct}%), imbang ${tie}, kalah ${lose}.`,
+    anaKalahDiLabel: (lose, n, tlabel) => `Capreno kalah di ${lose} dari ${n} demo (${tlabel})`,
+    anaTerutama: ', terutama ',
+    anaDemoMenonjolLabel: 'Demo menonjol.', anaTotalTertinggi: 'Total WL tertinggi ', anaTerendahSemi: '; terendah ',
+    anaTigaSisiFull: 'Tiga sisi (rerata 7–21 HSA).',
+    anaUnggulKetiga: n => `Unggul di ketiga sisi: ${n} demo.`,
+    anaGulmaBersihTanamanMerah: n => `Gulma lebih bersih tetapi sisi tanaman merah: ${n} demo`,
+    anaPerKabupatenLabel: 'Per kabupaten (gulma khusus × crop).',
+    anaPerKabupatenBody: (kabN, kabGood, kabMix, kabBad) => `Dari ${kabN} kabupaten dengan data: ${kabGood} unggul kedua sisi, ${kabMix} campuran, ${kabBad} tertinggal kedua sisi dibanding FP. Lihat kartu di kanan untuk sebarannya.`,
+    anaKelengkapanFotoLabel: 'Kelengkapan foto.',
+    anaKelengkapanFotoBody: (full, total, listLen, perPage) => `${full} dari ${total} demo terpilih punya foto lengkap 7, 14, dan 21 HSA. Tabel menampilkan ${listLen} demo, ${perPage} per halaman.`,
+    anaWlLine: (umum, khusus, crop) => `WL 7/14/21 HSA: umum ${umum}, khusus ${khusus}, tanaman ${crop}.`,
+    anaPetaniPilihPlot: who => ` Petani pilih plot ${who} (21 HSA).`,
+    anaCekFotoTanaman: ' Skor tanaman Capreno di bawah FP, cek foto tanaman.',
+    anaSemuaDemoTabelLabel: 'Semua demo di tabel.',
+    anaSemuaDemoTabelBody: (umum, khusus, crop) => `WL rata-rata 21 HSA: umum ${umum}, khusus ${khusus}, tanaman ${crop}.`,
+    anaCatatanLabel: 'Catatan.',
+    anaCatatanP3: 'Dihitung dari skor dan komentar demo yang tampil; foto belum dianalisis secara visual.',
+    anaFgdBody: (listLen, total, done, withHasil, withPhoto) => `${listLen} dari ${total} demo terpilih sudah punya data FGD; ${done} sudah terlaksana (ada tanggal FGD), ${withHasil} sudah ada hasil tertulis, ${withPhoto} ada foto dokumentasi.`,
+    anaBelumAdaFgdFilter: 'Belum ada demo pada filter ini dengan data FGD (tanggal, hasil, atau foto).',
+    anaToneLabel: 'Tone hasil FGD (perkiraan kata kunci).',
+    anaToneBody: (pos, neg, net, total) => `${pos} positif, ${neg} negatif, ${net} netral/campuran dari ${total} demo yang sudah ada hasil tertulis.`,
+    anaCatatanP4: 'Foto FGD disimpan sebagai path relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan di sini, bukan gambarnya. Tone & kata kunci dihitung dari pencocokan frasa sederhana, bukan analisis AI -- anggap sebagai petunjuk awal, bukan kesimpulan akhir.',
   },
   en: {
     wilayah: 'Region', viewLbl: 'View:', viewMobile: 'Mobile', langLbl: 'Language:',
@@ -1127,6 +1172,50 @@ const I18N = {
     susulanLine: (fpT, capT) => `Follow-up: FP ${fpT} farmers · Capreno ${capT}`, dariLabel: 'of',
     data60Line: n => `60 DAP data is only filled in for a small subset of demos (n = ${n}).`,
     legFpAplikasi: 'FP: reapplied / not', legCapAplikasi: 'Capreno: reapplied / not',
+    anaNoMatch: 'No demos match this filter. Change the filter selection to see the analysis.',
+    anaBelumAdaSkor: 'No scores yet for the selected demos.',
+    verdictUp: 'ahead of FP', verdictEq: 'on par with FP', verdictDown: 'behind FP', verdictCropUp: 'above FP',
+    anaNaik: 'up ', anaTurun: 'down ', anaStabil: 'stable',
+    anaCakupanLabel: 'Coverage.',
+    anaCakupanBody: (n, total, kabs, fpName, fpN, varName, varN) => `${n} of ${total} demos across ${kabs} districts; most common comparator ${fpName} (${fpN}), variety ${varName} (${varN}).`,
+    anaDemoSedikit: ' Few demos, read as an early indication.',
+    anaKhususExtra: (baik, total) => ` ${baik} of ${total} demos rated Capreno better for hard-to-control weeds.`,
+    anaSkorVs: (cap, fp, tlabel) => `score ${cap} vs ${fp} (${tlabel})`,
+    anaMenangImbangKalah: (win, tie, lose, n) => `Won ${win}, tied ${tie}, lost ${lose} of ${n} demos.`,
+    anaTerendahVarietas: (varName, wl, n) => ` Lowest: variety ${varName} (${wl}, n=${n}).`,
+    anaCropLabel: 'Crop performance.',
+    anaKalahDemo: (lose, n) => `lost in ${lose} of ${n} demos.`,
+    anaPlotDisukaiLabel: 'Preferred plot.',
+    anaCaprenoDipilihPrefix: 'Capreno chosen in ',
+    anaSusulan60: (fpIya, fpN, capIya, capN) => ` Follow-up at 60 DAP: FP ${fpIya}/${fpN}, Capreno ${capIya}/${capN} farmers.`,
+    anaKomentarLabel: 'Comments.', anaPilihCaprenoTag: 'chose Capreno', anaSoalTanamanTag: 'about the crop',
+    anaRingkasanLabel: 'Summary.',
+    anaRingkasanBody: (total, pos, neg, tie, n) => `Of ${total} metrics, the average WL is positive in ${pos}, negative in ${neg}, tied in ${tie} (${n} demos).`,
+    anaBacaHatiHati: ' Few demos, read with caution.',
+    anaHsaSeries: '(7/14/21 DAA)',
+    anaMenangPctBody: (tlabel, win, pct, tie, lose) => `At ${tlabel} Capreno won ${win} demos (${pct}%), tied ${tie}, lost ${lose}.`,
+    anaKalahDiLabel: (lose, n, tlabel) => `Capreno lost in ${lose} of ${n} demos (${tlabel})`,
+    anaTerutama: ', especially ',
+    anaDemoMenonjolLabel: 'Standout demos.', anaTotalTertinggi: 'Highest total WL ', anaTerendahSemi: '; lowest ',
+    anaTigaSisiFull: 'Three sides (avg 7–21 DAA).',
+    anaUnggulKetiga: n => `Ahead on all three sides: ${n} demos.`,
+    anaGulmaBersihTanamanMerah: n => `Cleaner weeds but crop side in the red: ${n} demos`,
+    anaPerKabupatenLabel: 'By district (hard-to-control weeds × crop).',
+    anaPerKabupatenBody: (kabN, kabGood, kabMix, kabBad) => `Of ${kabN} districts with data: ${kabGood} ahead on both sides, ${kabMix} mixed, ${kabBad} behind on both sides vs FP. See the card on the right for the breakdown.`,
+    anaKelengkapanFotoLabel: 'Photo completeness.',
+    anaKelengkapanFotoBody: (full, total, listLen, perPage) => `${full} of ${total} selected demos have complete photos at 7, 14, and 21 DAA. The table shows ${listLen} demos, ${perPage} per page.`,
+    anaWlLine: (umum, khusus, crop) => `WL 7/14/21 DAA: general ${umum}, hard-to-control ${khusus}, crop ${crop}.`,
+    anaPetaniPilihPlot: who => ` Farmer chose the ${who} plot (21 DAA).`,
+    anaCekFotoTanaman: ' Capreno crop score is below FP, check the crop photos.',
+    anaSemuaDemoTabelLabel: 'All demos in the table.',
+    anaSemuaDemoTabelBody: (umum, khusus, crop) => `Average WL at 21 DAA: general ${umum}, hard-to-control ${khusus}, crop ${crop}.`,
+    anaCatatanLabel: 'Note.',
+    anaCatatanP3: 'Calculated from the scores and comments of the demos shown; photos have not been visually analyzed.',
+    anaFgdBody: (listLen, total, done, withHasil, withPhoto) => `${listLen} of ${total} selected demos have FGD data; ${done} have been held (FGD date recorded), ${withHasil} have written results, ${withPhoto} have photo documentation.`,
+    anaBelumAdaFgdFilter: 'No demos in this filter have FGD data (date, results, or photos) yet.',
+    anaToneLabel: 'FGD result tone (keyword estimate).',
+    anaToneBody: (pos, neg, net, total) => `${pos} positive, ${neg} negative, ${net} neutral/mixed out of ${total} demos with written results.`,
+    anaCatatanP4: 'FGD photos are stored as relative paths in the sheet (not full Drive links like HSA photos), so only the count is shown here, not the images. Tone & keywords are computed from simple phrase matching, not AI analysis -- treat this as an early signal, not a final conclusion.',
   },
 };
 function t(key, ...args) {
@@ -2455,7 +2544,7 @@ function openFGD(rid) {
 }
 
 /* ============ analisis data ============ */
-const verdict = (v, up = 'unggul atas FP', eq = 'setara FP', dn = 'di bawah FP') => v == null ? '' : (v >= 0.3 ? up : v <= -0.3 ? dn : eq);
+const verdict = (v, up, eq, dn) => { up = up || t('verdictUp'); eq = eq || t('verdictEq'); dn = dn || t('verdictDown'); return v == null ? '' : (v >= 0.3 ? up : v <= -0.3 ? dn : eq); };
 const trio = (p, recs) => [0, 1, 2].map(t => statP(recs, p, t));
 function lastT(recs, p) { for (let t = 2; t >= 0; t--) if (pairsOf(recs, p, t).length) return t; return -1; }
 function worstGroup(recs, p, keyf, t) {
@@ -2481,59 +2570,60 @@ function goodComment(recs) {
 }
 function analysis1(recs) {
   const n = recs.length;
-  if (!n) return ['Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.'];
+  if (!n) return [t('anaNoMatch')];
   const o = [];
   const tf = topOf(recs, r => r.fp), tv = topOf(recs, r => r.var), kabs = new Set(recs.map(r => r.kab)).size;
-  o.push(`<b>Cakupan.</b> ${n} dari ${wilData().length} demo di ${kabs} kabupaten; pembanding terbanyak ${esc(tf[0])} (${tf[1]}), varietas ${esc(tv[0])} (${tv[1]}).${n < 5 ? ' Demo sedikit, baca sebagai gambaran awal.' : ''}`);
+  o.push(`<b>${t('anaCakupanLabel')}</b> ${t('anaCakupanBody', n, wilData().length, kabs, esc(tf[0]), tf[1], esc(tv[0]), tv[1])}${n < 5 ? t('anaDemoSedikit') : ''}`);
   ['umum', 'khusus'].forEach(p => {
     const st = trio(p, recs), lt = lastT(recs, p);
-    if (lt < 0) { o.push(`<b>${PLABEL[p]}.</b> Belum ada skor pada demo terpilih.`); return; }
+    if (lt < 0) { o.push(`<b>${pLabel(p)}.</b> ${t('anaBelumAdaSkor')}`); return; }
     const all = mean(st.filter(x => x.n).map(x => x.wl)), l = st[lt];
     let extra = '';
     if (p === 'khusus') {
       const key = ['h7', 'h14', 'h21'][lt], bt = recs.filter(r => r.better[key]);
-      if (bt.length) extra = ` ${bt.filter(r => r.better[key] === 'baik').length} dari ${bt.length} demo menilai Capreno lebih baik untuk gulma sulit.`;
+      if (bt.length) extra = t('anaKhususExtra', bt.filter(r => r.better[key] === 'baik').length, bt.length);
     }
-    o.push(`<b>${PLABEL[p]}.</b> Capreno ${verdict(all)}: skor ${fmt(l.cap)} vs ${fmt(l.fp)} (${T[lt]}), WL ${st.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')}. Menang ${l.win}, imbang ${l.tie}, kalah ${l.lose} dari ${l.n} demo.${extra}`);
+    o.push(`<b>${pLabel(p)}.</b> Capreno ${verdict(all)}: ${t('anaSkorVs', fmt(l.cap), fmt(l.fp), hw(T[lt]))}, WL ${st.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')}. ${t('anaMenangImbangKalah', l.win, l.tie, l.lose, l.n)}${extra}`);
   });
   const stc = trio('crop', recs), ltc = lastT(recs, 'crop');
   if (ltc >= 0) {
     const l = stc[ltc], allc = mean(stc.filter(x => x.n).map(x => x.wl));
     const wv = worstGroup(recs, 'crop', r => r.var, ltc)[0];
-    const w = (allc < 0 && wv && wv.v < 0) ? ` Terendah: varietas ${esc(wv.k)} (${fmt(wv.v, 2, true)}, n=${wv.n}).` : '';
-    o.push(`<b>Crop performa.</b> Capreno ${verdict(allc, 'di atas FP', 'setara FP', 'di bawah FP')}: skor ${fmt(l.cap)} vs ${fmt(l.fp)} (${T[ltc]}), kalah di ${l.lose} dari ${l.n} demo.${w}`);
+    const w = (allc < 0 && wv && wv.v < 0) ? t('anaTerendahVarietas', esc(wv.k), fmt(wv.v, 2, true), wv.n) : '';
+    o.push(`<b>${t('anaCropLabel')}</b> Capreno ${verdict(allc, t('verdictCropUp'), t('verdictEq'), t('verdictDown'))}: ${t('anaSkorVs', fmt(l.cap), fmt(l.fp), hw(T[ltc]))}, ${t('anaKalahDemo', l.lose, l.n)}${w}`);
   }
   const pc = prefCounts(recs).filter(x => x.label !== '40-45 HST*' && x.cap + x.fp > 0), sc = susCounts(recs), nf = sc.fp.Iya + sc.fp.Tidak, nc = sc.cap.Iya + sc.cap.Tidak;
-  if (pc.length || nf || nc) o.push(`<b>Plot disukai.</b> ${pc.length ? 'Capreno dipilih di ' + pc.map(x => `${x.cap}/${x.cap + x.fp} (${x.label})`).join(', ') + '.' : ''}${(nf || nc) ? ` Susulan 60 HST: FP ${sc.fp.Iya}/${nf}, Capreno ${sc.cap.Iya}/${nc} petani.` : ''}`);
+  if (pc.length || nf || nc) o.push(`<b>${t('anaPlotDisukaiLabel')}</b> ${pc.length ? t('anaCaprenoDipilihPrefix') + pc.map(x => `${x.cap}/${x.cap + x.fp} (${hw(x.label)})`).join(', ') + '.' : ''}${(nf || nc) ? t('anaSusulan60', sc.fp.Iya, nf, sc.cap.Iya, nc) : ''}`);
   const cc = cropComment(recs), gc = goodComment(recs), cm = [];
-  if (gc) cm.push(`\u201C${esc(gc.t)}\u201D (${esc(gc.id)}, pilih Capreno)`);
-  if (cc) cm.push(`\u201C${esc(cc.t)}\u201D (${esc(cc.id)}, soal tanaman)`);
-  if (cm.length) o.push(`<b>Komentar.</b> ${cm.join('; ')}.`);
+  if (gc) cm.push(`\u201C${esc(gc.t)}\u201D (${esc(gc.id)}, ${t('anaPilihCaprenoTag')})`);
+  if (cc) cm.push(`\u201C${esc(cc.t)}\u201D (${esc(cc.id)}, ${t('anaSoalTanamanTag')})`);
+  if (cm.length) o.push(`<b>${t('anaKomentarLabel')}</b> ${cm.join('; ')}.`);
   return o;
 }
 function analysis2(recs) {
   const n = recs.length;
-  if (!n) return ['Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.'];
+  if (!n) return [t('anaNoMatch')];
   const o = [], ps = ['umum', 'khusus', 'crop'], all = [];
   ps.forEach(p => [0, 1, 2].forEach(t => { const st = statP(recs, p, t); if (st.n) all.push({ p, t, st }); }));
   const pos = all.filter(x => x.st.wl > 0).length, neg = all.filter(x => x.st.wl < 0).length;
-  o.push(`<b>Ringkasan.</b> Dari ${all.length} metrik, WL rata-rata positif di ${pos}, negatif di ${neg}, imbang di ${all.length - pos - neg} (${n} demo).${n < 5 ? ' Demo sedikit, baca hati-hati.' : ''}`);
+  o.push(`<b>${t('anaRingkasanLabel')}</b> ${t('anaRingkasanBody', all.length, pos, neg, all.length - pos - neg, n)}${n < 5 ? t('anaBacaHatiHati') : ''}`);
   ['umum', 'khusus'].forEach(p => {
     const st = trio(p, recs), lt = lastT(recs, p);
     if (lt < 0) return;
     const l = st[lt], first = st.find(x => x.n), tr = l.wl - first.wl;
-    o.push(`<b>${PLABEL[p]}.</b> WL ${st.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')} (7/14/21 HSA), ${Math.abs(tr) >= 0.1 ? (tr > 0 ? 'naik ' : 'turun ') + fmt(Math.abs(tr)) : 'stabil'}. Di ${T[lt]} Capreno menang ${l.win} demo (${Math.round(l.win / l.n * 100)}%), imbang ${l.tie}, kalah ${l.lose}.`);
+    const trendTxt = Math.abs(tr) >= 0.1 ? (tr > 0 ? t('anaNaik') : t('anaTurun')) + fmt(Math.abs(tr)) : t('anaStabil');
+    o.push(`<b>${pLabel(p)}.</b> WL ${st.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')} ${t('anaHsaSeries')}, ${trendTxt}. ${t('anaMenangPctBody', hw(T[lt]), l.win, Math.round(l.win / l.n * 100), l.tie, l.lose)}`);
   });
   const stc = trio('crop', recs), ltc = lastT(recs, 'crop');
   if (ltc >= 0) {
     const l = stc[ltc];
     const lose = pairsOf(recs, 'crop', ltc).filter(r => wlOf(r, 'crop', ltc) < 0).sort((a, b) => wlOf(a, 'crop', ltc) - wlOf(b, 'crop', ltc)).slice(0, 2).map(r => `${esc(r.id)} (${fmt(wlOf(r, 'crop', ltc), 0, true)})`);
-    o.push(`<b>Crop performa.</b> WL ${stc.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')}. Capreno kalah di ${l.lose} dari ${l.n} demo (${T[ltc]})${lose.length ? ', terutama ' + lose.join(', ') : ''}.`);
+    o.push(`<b>${t('anaCropLabel')}</b> WL ${stc.map(x => x.n ? fmt(x.wl, 2, true) : '\u2013').join(' / ')}. ${t('anaKalahDiLabel', l.lose, l.n, hw(T[ltc]))}${lose.length ? t('anaTerutama') + lose.join(', ') : ''}.`);
   }
   const tot = recs.map(r => { const v = ps.flatMap(p => [0, 1, 2].map(t => wlOf(r, p, t))).filter(x => x != null); return { id: r.id, v: sum(v), c: v.length }; }).filter(x => x.c).sort((a, b) => b.v - a.v);
-  if (tot.length >= 3) o.push(`<b>Demo menonjol.</b> Total WL tertinggi ${tot.slice(0, 2).map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}; terendah ${tot.slice(-2).reverse().map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}.`);
+  if (tot.length >= 3) o.push(`<b>${t('anaDemoMenonjolLabel')}</b> ${t('anaTotalTertinggi')}${tot.slice(0, 2).map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}${t('anaTerendahSemi')}${tot.slice(-2).reverse().map(x => `${esc(x.id)} (${fmt(x.v, 0, true)})`).join(', ')}.`);
   const allGreen = recs.filter(r => ps.every(p => (wlAvg(r, p) || 0) > 0)), cropRed = recs.filter(r => (wlAvg(r, 'crop') || 0) < 0 && ((wlAvg(r, 'umum') || 0) > 0 || (wlAvg(r, 'khusus') || 0) > 0));
-  o.push(`<b>Tiga sisi (rerata 7\u201321 HSA).</b> Unggul di ketiga sisi: ${allGreen.length} demo. Gulma lebih bersih tetapi sisi tanaman merah: ${cropRed.length} demo${cropRed.length && cropRed.length <= 4 ? ' (' + cropRed.map(r => esc(r.id)).join(', ') + ')' : ''}.`);
+  o.push(`<b>${t('anaTigaSisiFull')}</b> ${t('anaUnggulKetiga', allGreen.length)} ${t('anaGulmaBersihTanamanMerah', cropRed.length)}${cropRed.length && cropRed.length <= 4 ? ' (' + cropRed.map(r => esc(r.id)).join(', ') + ')' : ''}.`);
   const byKab = new Map();
   recs.forEach(r => { if (!r.kab || r.kab === NA) return; if (!byKab.has(r.kab)) byKab.set(r.kab, []); byKab.get(r.kab).push(r); });
   let kabGood = 0, kabBad = 0, kabMix = 0, kabN = 0;
@@ -2544,34 +2634,34 @@ function analysis2(recs) {
     const mk = sum(kv) / kv.length, mc = sum(cv) / cv.length;
     if (mk >= 0 && mc >= 0) kabGood++; else if (mk < 0 && mc < 0) kabBad++; else kabMix++;
   });
-  if (kabN) o.push(`<b>Per kabupaten (gulma khusus \u00d7 crop).</b> Dari ${kabN} kabupaten dengan data: ${kabGood} unggul kedua sisi, ${kabMix} campuran, ${kabBad} tertinggal kedua sisi dibanding FP. Lihat kartu di kanan untuk sebarannya.`);
+  if (kabN) o.push(`<b>${t('anaPerKabupatenLabel')}</b> ${t('anaPerKabupatenBody', kabN, kabGood, kabMix, kabBad)}`);
   return o;
 }
 function analysis3(recs, visible, list) {
-  if (!recs.length) return ['Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.'];
+  if (!recs.length) return [t('anaNoMatch')];
   const o = [], full = recs.filter(r => photoCount(r) === 6).length;
-  o.push(`<b>Kelengkapan foto.</b> ${full} dari ${recs.length} demo terpilih punya foto lengkap 7, 14, dan 21 HSA. Tabel menampilkan ${list.length} demo, ${PER_PAGE} per halaman.`);
+  o.push(`<b>${t('anaKelengkapanFotoLabel')}</b> ${t('anaKelengkapanFotoBody', full, recs.length, list.length, PER_PAGE)}`);
   visible.forEach(r => {
     const f = p => [0, 1, 2].map(t => wlOf(r, p, t)).map(v => v == null ? '\u2013' : fmt(v, 0, true)).join('/'), pf = r.pref.h21;
-    o.push(`<b>${esc(r.id)}.</b> WL 7/14/21 HSA: umum ${f('umum')}, khusus ${f('khusus')}, tanaman ${f('crop')}.${pf ? ` Petani pilih plot ${pf === 'cap' ? 'Capreno' : 'FP'} (21 HSA).` : ''}${(wlAvg(r, 'crop') || 0) < 0 ? ' Skor tanaman Capreno di bawah FP, cek foto tanaman.' : ''}`);
+    o.push(`<b>${esc(r.id)}.</b> ${t('anaWlLine', f('umum'), f('khusus'), f('crop'))}${pf ? t('anaPetaniPilihPlot', pf === 'cap' ? 'Capreno' : 'FP') : ''}${(wlAvg(r, 'crop') || 0) < 0 ? t('anaCekFotoTanaman') : ''}`);
   });
   const st = ['umum', 'khusus', 'crop'].map(p => statP(list, p, 2));
-  if (list.length && st.some(x => x.n)) o.push(`<b>Semua demo di tabel.</b> WL rata-rata 21 HSA: umum ${fmt(st[0].wl, 2, true)}, khusus ${fmt(st[1].wl, 2, true)}, tanaman ${fmt(st[2].wl, 2, true)}.`);
-  o.push('<b>Catatan.</b> Dihitung dari skor dan komentar demo yang tampil; foto belum dianalisis secara visual.');
+  if (list.length && st.some(x => x.n)) o.push(`<b>${t('anaSemuaDemoTabelLabel')}</b> ${t('anaSemuaDemoTabelBody', fmt(st[0].wl, 2, true), fmt(st[1].wl, 2, true), fmt(st[2].wl, 2, true))}`);
+  o.push(`<b>${t('anaCatatanLabel')}</b> ${t('anaCatatanP3')}`);
   return o;
 }
 function analysis4(recs, list) {
-  if (!recs.length) return ['Tidak ada demo yang cocok dengan filter. Ubah pilihan filter untuk melihat analisis.'];
+  if (!recs.length) return [t('anaNoMatch')];
   const o = [];
   const done = list.filter(r => r.fgd.tanggal).length, withPhoto = list.filter(r => r.fgd.fotoCount).length, withHasil = list.filter(r => r.fgd.hasil).length;
-  o.push(`<b>Diskusi Kelompok (FGD).</b> ${list.length} dari ${recs.length} demo terpilih sudah punya data FGD; ${done} sudah terlaksana (ada tanggal FGD), ${withHasil} sudah ada hasil tertulis, ${withPhoto} ada foto dokumentasi.`);
-  if (!list.length) o.push('Belum ada demo pada filter ini dengan data FGD (tanggal, hasil, atau foto).');
+  o.push(`<b>${t('diskusiKelompokFgd')}.</b> ${t('anaFgdBody', list.length, recs.length, done, withHasil, withPhoto)}`);
+  if (!list.length) o.push(t('anaBelumAdaFgdFilter'));
   else {
     const tones = list.filter(r => r.fgd.hasil).map(r => analyzeFgdTone(r.fgd.hasil).tone);
-    const nPos = tones.filter(t => t === 'positif').length, nNeg = tones.filter(t => t === 'negatif').length, nNet = tones.filter(t => t === 'netral').length;
-    if (tones.length) o.push(`<b>Tone hasil FGD (perkiraan kata kunci).</b> ${nPos} positif, ${nNeg} negatif, ${nNet} netral/campuran dari ${tones.length} demo yang sudah ada hasil tertulis.`);
+    const nPos = tones.filter(tn => tn === 'positif').length, nNeg = tones.filter(tn => tn === 'negatif').length, nNet = tones.filter(tn => tn === 'netral').length;
+    if (tones.length) o.push(`<b>${t('anaToneLabel')}</b> ${t('anaToneBody', nPos, nNeg, nNet, tones.length)}`);
   }
-  o.push('<b>Catatan.</b> Foto FGD disimpan sebagai path relatif di sheet (bukan link Drive utuh seperti foto HSA), jadi hanya jumlahnya yang ditampilkan di sini, bukan gambarnya. Tone & kata kunci dihitung dari pencocokan frasa sederhana, bukan analisis AI -- anggap sebagai petunjuk awal, bukan kesimpulan akhir.');
+  o.push(`<b>${t('anaCatatanLabel')}</b> ${t('anaCatatanP4')}`);
   return o;
 }
 const anaHTML = (title, bullets, n) => `<div class="ah"><span class="pt">${title}</span><span class="chip">${t('demoTerpilih', n)}</span></div><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
